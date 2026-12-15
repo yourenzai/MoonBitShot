@@ -1,0 +1,198 @@
+///|
+/// 地图大小（像素）。整个游戏世界就这么大，没有相机。
+let field_w : Double = 960.0
+
+///|
+let field_h : Double = 540.0
+
+///|
+/// 整个游戏状态都装在这一个 struct 里。
+priv struct Game {
+  mut player : Player
+  enemies : Array[Enemy]
+  bullets : Array[Projectile]
+  orbs : Array[Orb]
+  mut rng : Rng
+  mut elapsed : Double
+  mut kills : Int32
+  mut spawn_timer : Double
+  mut is_level_up : Bool
+  choices : Array[Upgrade]
+}
+
+///|
+fn Game::new() -> Game {
+  {
+    player: Player::new(field_w / 2.0, field_h / 2.0),
+    enemies: [],
+    bullets: [],
+    orbs: [],
+    rng: Rng::new(20261210),
+    elapsed: 0.0,
+    kills: 0,
+    spawn_timer: 0.0,
+    is_level_up: false,
+    choices: [],
+  }
+}
+
+///|
+/// 全局唯一的一份游戏状态。包被 JS 加载时执行一次。
+let game : Game = Game::new()
+
+///|
+fn Game::reset(self : Game, seed : Int32) -> Unit {
+  self.player = Player::new(field_w / 2.0, field_h / 2.0)
+  self.enemies.clear()
+  self.bullets.clear()
+  self.orbs.clear()
+  self.rng = Rng::new(seed)
+  self.elapsed = 0.0
+  self.kills = 0
+  self.spawn_timer = 0.0
+  self.is_level_up = false
+  self.choices.clear()
+}
+
+///|
+/// 一个逻辑步。dt 是"距离上一帧过了多少秒"。
+fn Game::step(
+  self : Game,
+  dt : Double,
+  up : Bool,
+  down : Bool,
+  left : Bool,
+  right : Bool,
+) -> Unit {
+  // 切到别的标签页再切回来，dt 会变成几十秒
+  let dt = if dt > 0.05 { 0.05 } else { dt }
+  self.elapsed = self.elapsed + dt
+  self.player.update(dt, up, down, left, right)
+  self.spawn_enemies(dt)
+  self.update_enemies(dt)
+  self.update_weapon(dt)
+  self.update_bullets(dt)
+  self.update_orbs(dt)
+}
+
+///|
+/// 刷怪：间隔固定 1.5 秒，先在玩家周围 480 像素的圈上随机一点出生。
+fn Game::spawn_enemies(self : Game, dt : Double) -> Unit {
+  self.spawn_timer = self.spawn_timer - dt
+  if self.spawn_timer > 0.0 {
+    return
+  }
+  self.spawn_timer = 1.5
+  let angle = self.rng.range(0.0, 6.283185307)
+  let dist = 480.0
+  let mut x = self.player.x + @math.cos(angle) * dist
+  let mut y = self.player.y + @math.sin(angle) * dist
+  if x < 20.0 {
+    x = 20.0
+  }
+  if x > field_w - 20.0 {
+    x = field_w - 20.0
+  }
+  if y < 20.0 {
+    y = 20.0
+  }
+  if y > field_h - 20.0 {
+    y = field_h - 20.0
+  }
+  self.enemies.push(Enemy::new(x, y, 20.0, 65.0))
+}
+
+///|
+fn Game::update_enemies(self : Game, dt : Double) -> Unit {
+  for i = 0; i < self.enemies.length(); i = i + 1 {
+    self.enemies[i].update(dt, self.player)
+  }
+}
+
+///|
+fn Game::update_bullets(self : Game, dt : Double) -> Unit {
+  // 倒序遍历：删元素不影响还没遍历到的下标
+  let mut i = self.bullets.length() - 1
+  while i >= 0 {
+    let b = self.bullets[i]
+    b.update(dt)
+    let mut remove_bullet = b.is_dead()
+    let mut j = self.enemies.length() - 1
+    while j >= 0 && !remove_bullet {
+      let e = self.enemies[j]
+      if hits(b.x, b.y, b.radius, e.x, e.y, e.radius) {
+        remove_bullet = true
+        if e.take_damage(b.damage) {
+          ignore(self.enemies.remove(j))
+          self.kills = self.kills + 1
+          self.orbs.push(Orb::new(e.x, e.y, e.exp_value))
+        }
+      }
+      j = j - 1
+    }
+    if remove_bullet {
+      ignore(self.bullets.remove(i))
+    }
+    i = i - 1
+  }
+}
+
+///|
+fn Game::update_orbs(self : Game, dt : Double) -> Unit {
+  let p = self.player
+  let mut i = self.orbs.length() - 1
+  while i >= 0 {
+    let o = self.orbs[i]
+    // 经验球慢慢飘向玩家，省得玩家到处捡
+    let dx = p.x - o.x
+    let dy = p.y - o.y
+    let len = (dx * dx + dy * dy).sqrt()
+    if len > 0.0001 {
+      let pull = 260.0 * dt
+      if len > pull {
+        o.x = o.x + dx / len * pull
+        o.y = o.y + dy / len * pull
+      }
+    }
+    if hits(o.x, o.y, 10.0, p.x, p.y, p.radius) {
+      ignore(self.orbs.remove(i))
+      if p.gain_exp(o.value) {
+        self.roll_choices()
+      }
+    }
+    i = i - 1
+  }
+}
+
+///|
+/// 升级时抽三个选项。第一版就三种强化，所以是"打乱顺序全给你"，
+/// 想加第四种时这里要改成真随机抽三个。
+fn Game::roll_choices(self : Game) -> Unit {
+  self.choices.clear()
+  self.choices.push(Upgrade::AttackUp)
+  self.choices.push(Upgrade::HpUp)
+  self.choices.push(Upgrade::HasteUp)
+  let mut i = 2
+  while i > 0 {
+    let j = self.rng.below(i + 1)
+    let tmp = self.choices[i]
+    self.choices[i] = self.choices[j]
+    self.choices[j] = tmp
+    i = i - 1
+  }
+  self.is_level_up = true
+}
+
+///|
+/// 玩家选了第 idx 个选项（0/1/2）。选完游戏继续。
+fn Game::choose(self : Game, idx : Int32) -> Unit {
+  if !self.is_level_up {
+    return
+  }
+  if idx < 0 || idx >= self.choices.length() {
+    return
+  }
+  self.choices[idx].apply(self.player)
+  self.choices.clear()
+  self.is_level_up = false
+}

@@ -1,0 +1,113 @@
+///|
+/// ===== 第二阶段：多导出两组"给 JS 画的坐标" =====
+#export_name("reset")
+pub fn reset(seed : Int32) -> Unit {
+  game.reset(seed)
+}
+
+///|
+#export_name("step")
+pub fn step(
+  dt : Double,
+  up : Bool,
+  down : Bool,
+  left : Bool,
+  right : Bool,
+) -> Unit {
+  game.step(dt, up, down, left, right)
+}
+
+///|
+/// [x, y, hp, max_hp, level, exp, exp_need, elapsed, kills, damage, interval]
+#export_name("player_state")
+pub fn player_state() -> Array[Double] {
+  let p = game.player
+  [
+    p.x,
+    p.y,
+    p.hp,
+    p.max_hp,
+    p.level.to_double(),
+    p.exp.to_double(),
+    p.exp_need.to_double(),
+    game.elapsed,
+    game.kills.to_double(),
+    p.damage,
+    p.interval,
+  ]
+}
+
+///|
+/// 每个敌人 3 个数：x, y, 半径
+#export_name("enemy_data")
+pub fn enemy_data() -> Array[Double] {
+  let out : Array[Double] = []
+  for i = 0; i < game.enemies.length(); i = i + 1 {
+    let e = game.enemies[i]
+    out.push(e.x)
+    out.push(e.y)
+    out.push(e.radius)
+  }
+  out
+}
+
+///|
+/// 每个子弹 2 个数：x, y
+#export_name("bullet_data")
+pub fn bullet_data() -> Array[Double] {
+  let out : Array[Double] = []
+  for i = 0; i < game.bullets.length(); i = i + 1 {
+    out.push(game.bullets[i].x)
+    out.push(game.bullets[i].y)
+  }
+  out
+}
+
+///|
+/// ===== 第三阶段：经验球与升级三选一 =====
+#export_name("orb_data")
+pub fn orb_data() -> Array[Double] {
+  let out : Array[Double] = []
+  for i = 0; i < game.orbs.length(); i = i + 1 {
+    out.push(game.orbs[i].x)
+    out.push(game.orbs[i].y)
+  }
+  out
+}
+
+///|
+#export_name("is_level_up")
+pub fn is_level_up() -> Bool {
+  game.is_level_up
+}
+
+///|
+/// 当前三个选项的编号，顺序随机。
+#export_name("upgrade_choices")
+pub fn upgrade_choices() -> Array[Int32] {
+  let out : Array[Int32] = []
+  for i = 0; i < game.choices.length(); i = i + 1 {
+    out.push(
+      match game.choices[i] {
+        AttackUp => 0
+        HpUp => 1
+        HasteUp => 2
+      },
+    )
+  }
+  out
+}
+
+///|
+#export_name("choose_upgrade")
+pub fn choose_upgrade(idx : Int32) -> Unit {
+  game.choose(idx)
+}
+
+///|
+/// 选项文案交给 JS 显示，但文字留在 MoonBit 里，
+/// 这样以后加第四种强化只改一个地方。
+#export_name("upgrade_text")
+pub fn upgrade_text(id : Int32) -> String {
+  Upgrade::from_int(id).name()
+}

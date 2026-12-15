@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MoonBitShot</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="stage">
+    <canvas id="game" width="960" height="540"></canvas>
+
+    <!-- HUD：用 HTML 画比用 Canvas 画省事得多 -->
+    <div id="hud">
+      <div class="bar-row">
+        <span class="label">HP</span>
+        <div class="bar hp"><i id="hp-fill"></i></div>
+        <span id="hp-text" class="value">100 / 100</span>
+      </div>
+      <div class="bar-row">
+        <span class="label">EXP</span>
+        <div class="bar exp"><i id="exp-fill"></i></div>
+        <span id="exp-text" class="value">0 / 20</span>
+      </div>
+      <div id="stats">
+        <span id="timer">00:00</span>
+        <span id="level">Lv.1</span>
+        <span id="kills">击杀 0</span>
+      </div>
+    </div>
+
+    <!-- 升级三选一 -->
+    <div id="levelup" class="overlay hidden">
+      <h1>LEVEL UP!</h1>
+      <p class="hint">按 1 / 2 / 3 或点击选择</p>
+      <div id="choices"></div>
+    </div>
+
+    <!-- 结算 -->
+    <div id="gameover" class="overlay hidden">
+      <h1>YOU DIED</h1>
+      <p id="result"></p>
+      <button id="restart">再来一局（R）</button>
+    </div>
+
+    <div id="paused" class="overlay hidden">
+      <h1>PAUSED</h1>
+      <p class="hint">按 P 继续</p>
+    </div>
+  </div>
+
+  <p class="footnote">WASD / 方向键移动 · 自动攻击 · P 暂停 · R 重开</p>
+
+  <!-- 路径指向 moon build 的产物，所以要用 http 服务器打开本页 -->
+  <script type="module" src="main.js"></script>
+</body>
+</html>

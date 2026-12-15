@@ -1,0 +1,192 @@
+// 第三阶段：经验球 + 升级三选一。
+// 游戏逻辑全在 MoonBit 里，这个文件只负责输入、绘制和循环。
+import * as mb from "../_build/js/release/build/src/src.js";
+
+// MoonBit 的 Array[Double] 到了 JS 长这样：{ buf: [...], len: 3 }
+// 它不是一个 JS Array，不能直接 .length / .map，所以要拷一份出来。
+function toArr(mbArr) {
+  const out = new Array(mbArr.len);
+  for (let i = 0; i < mbArr.len; i++) out[i] = mbArr.buf[i];
+  return out;
+}
+
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+const W = 960;
+const H = 540;
+
+// 高分屏按 devicePixelRatio 缩放，画面才不糊
+const dpr = Math.min(window.devicePixelRatio || 1, 2);
+canvas.width = W * dpr;
+canvas.height = H * dpr;
+ctx.scale(dpr, dpr);
+
+let state = "playing";
+
+// ---------- 键盘 ----------
+const keys = new Set();
+const LEFT = ["a", "A", "ArrowLeft"];
+const RIGHT = ["d", "D", "ArrowRight"];
+const UP = ["w", "W", "ArrowUp"];
+const DOWN = ["s", "S", "ArrowDown"];
+
+addEventListener("keydown", (e) => {
+  const k = e.key;
+  if ([...LEFT, ...RIGHT, ...UP, ...DOWN].includes(k)) e.preventDefault();
+  keys.add(k);
+  if (state === "levelup" && ["1", "2", "3"].includes(k)) {
+    choose(Number(k) - 1);
+  }
+});
+addEventListener("keyup", (e) => keys.delete(e.key));
+addEventListener("blur", () => keys.clear());
+const held = (list) => list.some((k) => keys.has(k));
+
+// ---------- HUD ----------
+const el = {
+  hpFill: document.getElementById("hp-fill"),
+  hpText: document.getElementById("hp-text"),
+  expFill: document.getElementById("exp-fill"),
+  expText: document.getElementById("exp-text"),
+  timer: document.getElementById("timer"),
+  level: document.getElementById("level"),
+  kills: document.getElementById("kills"),
+  levelup: document.getElementById("levelup"),
+  choices: document.getElementById("choices"),
+};
+
+function updateHud() {
+  const p = toArr(mb.player_state());
+  const [x, y, hp, maxHp, lv, exp, need, elapsed, kills] = p;
+  el.hpFill.style.width = `${Math.max(0, (hp / maxHp) * 100)}%`;
+  el.hpText.textContent = `${Math.ceil(hp)} / ${maxHp}`;
+  el.expFill.style.width = `${Math.min(100, (exp / need) * 100)}%`;
+  el.expText.textContent = `${exp} / ${need}`;
+  const s = Math.floor(elapsed);
+  el.timer.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+  el.level.textContent = `Lv.${lv}`;
+  el.kills.textContent = `击杀 ${kills}`;
+}
+
+// ---------- 升级三选一 ----------
+function showChoices() {
+  const ids = toArr(mb.upgrade_choices());
+  el.choices.innerHTML = "";
+  ids.forEach((id, i) => {
+    const btn = document.createElement("button");
+    btn.className = "card";
+    btn.innerHTML = `<b>${i + 1}</b>${mb.upgrade_text(id)}`;
+    btn.addEventListener("click", () => choose(i));
+    el.choices.appendChild(btn);
+  });
+  el.levelup.classList.remove("hidden");
+  state = "levelup";
+}
+
+function choose(idx) {
+  if (state !== "levelup") return;
+  mb.choose_upgrade(idx);
+  el.levelup.classList.add("hidden");
+  state = "playing";
+  last = performance.now();
+}
+
+// ---------- 绘制 ----------
+function circle(x, y, r, fill) {
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fillStyle = fill;
+  ctx.fill();
+}
+
+function drawField() {
+  ctx.fillStyle = "#10141c";
+  ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = "#181f2b";
+  ctx.lineWidth = 1;
+  for (let x = 0; x <= W; x += 48) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+  for (let y = 0; y <= H; y += 48) {
+    ctx.beginPath();
+    ctx.moveTo(0, y);
+    ctx.lineTo(W, y);
+    ctx.stroke();
+  }
+}
+
+function drawPlayer(p) {
+  const [x, y, hp, maxHp] = p;
+  const r = 12;
+  ctx.save();
+  ctx.shadowColor = "#6ee7ff";
+  ctx.shadowBlur = 18;
+  circle(x, y, r, "#6ee7ff");
+  ctx.restore();
+  circle(x - 4, y - 3, 2, "#0b0e14");
+  circle(x + 4, y - 3, 2, "#0b0e14");
+  // 随身血条
+  const w = 34;
+  ctx.fillStyle = "#0009";
+  ctx.fillRect(x - w / 2, y - r - 10, w, 4);
+  ctx.fillStyle = "#ff5a5a";
+  ctx.fillRect(x - w / 2, y - r - 10, (w * hp) / maxHp, 4);
+}
+
+function drawEnemies(data) {
+  for (let i = 0; i < data.length; i += 3) {
+    const x = data[i];
+    const y = data[i + 1];
+    const r = data[i + 2];
+    circle(x, y, r, "#e5484d");
+    circle(x - 4, y - 3, 2, "#2b0d0f");
+    circle(x + 4, y - 3, 2, "#2b0d0f");
+  }
+}
+
+function drawBullets(data) {
+  for (let i = 0; i < data.length; i += 2) {
+    circle(data[i], data[i + 1], 4, "#ffd166");
+  }
+}
+
+function drawOrbs(data) {
+  for (let i = 0; i < data.length; i += 2) {
+    const x = data[i];
+    const y = data[i + 1];
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = "#4aa3ff";
+    ctx.fillRect(-4, -4, 8, 8);
+    ctx.restore();
+  }
+}
+
+// ---------- 游戏循环 ----------
+let last = performance.now();
+
+function frame(now) {
+  const dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+
+  if (state === "playing") {
+    mb.step(dt, held(UP), held(DOWN), held(LEFT), held(RIGHT));
+    if (mb.is_level_up()) showChoices();
+  }
+
+  drawField();
+  drawOrbs(toArr(mb.orb_data()));
+  drawEnemies(toArr(mb.enemy_data()));
+  drawBullets(toArr(mb.bullet_data()));
+  drawPlayer(toArr(mb.player_state()));
+  updateHud();
+
+  requestAnimationFrame(frame);
+}
+
+mb.reset(1);
+requestAnimationFrame(frame);
