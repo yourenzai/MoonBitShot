@@ -1,4 +1,4 @@
-name = "hejiayuan/moonbitshot"
+name = "yourenzai/moonbitshot"
 
 version = "0.1.0"
 

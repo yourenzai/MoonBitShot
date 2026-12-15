@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "hejiayuan/moonbitshot/src"
+package "yourenzai/moonbitshot/src"
 
 // Values
 pub fn bullet_data() -> Array[Double]
