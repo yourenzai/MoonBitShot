@@ -111,3 +111,10 @@ pub fn choose_upgrade(idx : Int32) -> Unit {
 pub fn upgrade_text(id : Int32) -> String {
   Upgrade::from_int(id).name()
 }
+
+///|
+/// ===== 第四阶段：死亡与结算 =====
+#export_name("is_game_over")
+pub fn is_game_over() -> Bool {
+  game.is_game_over
+}

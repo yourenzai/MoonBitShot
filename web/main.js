@@ -1,4 +1,4 @@
-// 第三阶段：经验球 + 升级三选一。
+// 第四阶段：难度曲线、死亡、暂停、结算。
 // 游戏逻辑全在 MoonBit 里，这个文件只负责输入、绘制和循环。
 import * as mb from "../_build/js/release/build/src/src.js";
 
@@ -22,6 +22,7 @@ canvas.height = H * dpr;
 ctx.scale(dpr, dpr);
 
 let state = "playing";
+let seed = 1;
 
 // ---------- 键盘 ----------
 const keys = new Set();
@@ -34,6 +35,8 @@ addEventListener("keydown", (e) => {
   const k = e.key;
   if ([...LEFT, ...RIGHT, ...UP, ...DOWN].includes(k)) e.preventDefault();
   keys.add(k);
+  if (k === "p" || k === "P") togglePause();
+  if (k === "r" || k === "R") restart();
   if (state === "levelup" && ["1", "2", "3"].includes(k)) {
     choose(Number(k) - 1);
   }
@@ -53,6 +56,10 @@ const el = {
   kills: document.getElementById("kills"),
   levelup: document.getElementById("levelup"),
   choices: document.getElementById("choices"),
+  gameover: document.getElementById("gameover"),
+  result: document.getElementById("result"),
+  paused: document.getElementById("paused"),
+  restart: document.getElementById("restart"),
 };
 
 function updateHud() {
@@ -66,6 +73,18 @@ function updateHud() {
   el.timer.textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
   el.level.textContent = `Lv.${lv}`;
   el.kills.textContent = `击杀 ${kills}`;
+}
+
+// ---------- 暂停 ----------
+function togglePause() {
+  if (state === "playing") {
+    state = "paused";
+    el.paused.classList.remove("hidden");
+  } else if (state === "paused") {
+    state = "playing";
+    el.paused.classList.add("hidden");
+    last = performance.now();
+  }
 }
 
 // ---------- 升级三选一 ----------
@@ -89,6 +108,23 @@ function choose(idx) {
   el.levelup.classList.add("hidden");
   state = "playing";
   last = performance.now();
+}
+
+// ---------- 重开 ----------
+function startGame() {
+  seed = (seed * 16807 + 11) % 0x7fffffff;
+  mb.reset(seed);
+  state = "playing";
+  el.levelup.classList.add("hidden");
+  el.gameover.classList.add("hidden");
+  el.paused.classList.add("hidden");
+  el.choices.innerHTML = "";
+  keys.clear();
+  last = performance.now();
+}
+
+function restart() {
+  startGame();
 }
 
 // ---------- 绘制 ----------
@@ -175,7 +211,14 @@ function frame(now) {
 
   if (state === "playing") {
     mb.step(dt, held(UP), held(DOWN), held(LEFT), held(RIGHT));
-    if (mb.is_level_up()) showChoices();
+    if (mb.is_level_up()) {
+      showChoices();
+    } else if (mb.is_game_over()) {
+      state = "gameover";
+      const p = toArr(mb.player_state());
+      el.result.innerHTML = `存活 ${p[7].toFixed(1)} 秒 · 击杀 ${p[8]} · 等级 ${p[4]}`;
+      el.gameover.classList.remove("hidden");
+    }
   }
 
   drawField();
@@ -188,5 +231,6 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-mb.reset(1);
+el.restart.addEventListener("click", restart);
+startGame();
 requestAnimationFrame(frame);

@@ -17,6 +17,7 @@ priv struct Game {
   mut kills : Int32
   mut spawn_timer : Double
   mut is_level_up : Bool
+  mut is_game_over : Bool
   choices : Array[Upgrade]
 }
 
@@ -32,6 +33,7 @@ fn Game::new() -> Game {
     kills: 0,
     spawn_timer: 0.0,
     is_level_up: false,
+    is_game_over: false,
     choices: [],
   }
 }
@@ -51,6 +53,7 @@ fn Game::reset(self : Game, seed : Int32) -> Unit {
   self.kills = 0
   self.spawn_timer = 0.0
   self.is_level_up = false
+  self.is_game_over = false
   self.choices.clear()
 }
 
@@ -64,6 +67,9 @@ fn Game::step(
   left : Bool,
   right : Bool,
 ) -> Unit {
+  if self.is_game_over || self.is_level_up {
+    return
+  }
   // 切到别的标签页再切回来，dt 会变成几十秒
   let dt = if dt > 0.05 { 0.05 } else { dt }
   self.elapsed = self.elapsed + dt
@@ -73,33 +79,42 @@ fn Game::step(
   self.update_weapon(dt)
   self.update_bullets(dt)
   self.update_orbs(dt)
+  if self.player.hp <= 0.0 {
+    self.is_game_over = true
+  }
 }
 
 ///|
-/// 刷怪：间隔固定 1.5 秒，先在玩家周围 480 像素的圈上随机一点出生。
+/// 难度曲线：刷新间隔越来越短，同时同屏数量变多。
 fn Game::spawn_enemies(self : Game, dt : Double) -> Unit {
   self.spawn_timer = self.spawn_timer - dt
   if self.spawn_timer > 0.0 {
     return
   }
-  self.spawn_timer = 1.5
-  let angle = self.rng.range(0.0, 6.283185307)
-  let dist = 480.0
-  let mut x = self.player.x + @math.cos(angle) * dist
-  let mut y = self.player.y + @math.sin(angle) * dist
-  if x < 20.0 {
-    x = 20.0
+  let interval = 2.00 - self.elapsed * 0.008
+  self.spawn_timer = if interval < 0.90 { 0.90 } else { interval }
+  let batch = 1 + (self.elapsed / 90.0).to_int()
+  let hp = 20.0 + (self.elapsed / 30.0).to_int().to_double() * 5.0
+  for _i = 0; _i < batch; _i = _i + 1 {
+    let angle = self.rng.range(0.0, 6.283185307)
+    let dist = 480.0
+    let mut x = self.player.x + @math.cos(angle) * dist
+    let mut y = self.player.y + @math.sin(angle) * dist
+    // 出生点可能落到地图外，夹回边界内，让史莱姆从画面边缘走进来
+    if x < 20.0 {
+      x = 20.0
+    }
+    if x > field_w - 20.0 {
+      x = field_w - 20.0
+    }
+    if y < 20.0 {
+      y = 20.0
+    }
+    if y > field_h - 20.0 {
+      y = field_h - 20.0
+    }
+    self.enemies.push(Enemy::new(x, y, hp, 65.0))
   }
-  if x > field_w - 20.0 {
-    x = field_w - 20.0
-  }
-  if y < 20.0 {
-    y = 20.0
-  }
-  if y > field_h - 20.0 {
-    y = field_h - 20.0
-  }
-  self.enemies.push(Enemy::new(x, y, 20.0, 65.0))
 }
 
 ///|
