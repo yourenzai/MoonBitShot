@@ -36,7 +36,7 @@ fn Enemy::new(x : Double, y : Double, hp : Double, speed : Double) -> Enemy {
 }
 
 ///|
-/// 大史莱姆：红色正方形外观，半径 36，移速 32.5，血量 2 倍，伤害 2 倍。
+/// 大史莱姆：红色正方形外观，半径 36，移速 32.5，血量/伤害/经验均为 2 倍。
 fn Enemy::new_big(x : Double, y : Double, hp : Double) -> Enemy {
   {
     x,
@@ -45,7 +45,7 @@ fn Enemy::new_big(x : Double, y : Double, hp : Double) -> Enemy {
     speed: 65.0 / 2.0,
     damage: 10.0 * 2.0,
     touch_cooldown: 0.0,
-    exp_value: 5,
+    exp_value: 5 * 2,
     radius: 12.0 * 3.0,
     kind: BigSlime,
   }
