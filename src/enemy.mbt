@@ -1,8 +1,9 @@
 ///|
-/// 敌人类型：普通史莱姆和大史莱姆。
+/// 敌人类型：普通史莱姆、大史莱姆和哥布林。
 priv enum EnemyKind {
   Slime
   BigSlime
+  Goblin
 }
 
 ///|
@@ -52,11 +53,28 @@ fn Enemy::new_big(x : Double, y : Double, hp : Double) -> Enemy {
 }
 
 ///|
-/// 0 表示普通史莱姆，1 表示大史莱姆，供 JS 选择绘制形状。
+/// 哥布林：绿色三角形外观，移速为普通史莱姆的 2 倍，伤害和经验不变。
+fn Enemy::new_goblin(x : Double, y : Double, hp : Double) -> Enemy {
+  {
+    x,
+    y,
+    hp,
+    speed: 65.0 * 2.0,
+    damage: 10.0,
+    touch_cooldown: 0.0,
+    exp_value: 5,
+    radius: 12.0,
+    kind: Goblin,
+  }
+}
+
+///|
+/// 0 表示普通史莱姆，1 表示大史莱姆，2 表示哥布林，供 JS 选择绘制形状。
 fn Enemy::kind_id(self : Enemy) -> Int32 {
   match self.kind {
     Slime => 0
     BigSlime => 1
+    Goblin => 2
   }
 }
 

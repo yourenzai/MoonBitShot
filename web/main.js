@@ -184,6 +184,17 @@ function drawEnemies(data) {
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
       circle(x - r / 3, y - r / 4, r / 6, "#2b0d0f");
       circle(x + r / 3, y - r / 4, r / 6, "#2b0d0f");
+    } else if (kind === 2) {
+      // 哥布林：绿色三角形，带两只眼睛
+      ctx.beginPath();
+      ctx.moveTo(x, y - r);
+      ctx.lineTo(x - r * 0.9, y + r * 0.8);
+      ctx.lineTo(x + r * 0.9, y + r * 0.8);
+      ctx.closePath();
+      ctx.fillStyle = "#3fb950";
+      ctx.fill();
+      circle(x - r / 3, y + r / 6, r / 6, "#0b1f10");
+      circle(x + r / 3, y + r / 6, r / 6, "#0b1f10");
     } else {
       circle(x, y, r, "#e5484d");
       circle(x - 4, y - 3, 2, "#2b0d0f");

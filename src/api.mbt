@@ -38,7 +38,7 @@ pub fn player_state() -> Array[Double] {
 }
 
 ///|
-/// 每个敌人 4 个数：x, y, 半径, 种类（0 普通史莱姆，1 大史莱姆）
+/// 每个敌人 4 个数：x, y, 半径, 种类（0 普通史莱姆，1 大史莱姆，2 哥布林）
 #export_name("enemy_data")
 pub fn enemy_data() -> Array[Double] {
   let out : Array[Double] = []

@@ -97,18 +97,30 @@ fn Game::spawn_enemies(self : Game, dt : Double) -> Unit {
   let batch = 1 + (self.elapsed / 30.0).to_int()
   let hp = 20.0
   for _i = 0; _i < batch; _i = _i + 1 {
-    self.spawn_enemy_at_edge(false, hp)
+    self.spawn_enemy_at_edge(Slime, hp)
   }
   // 每次刷怪有 20% 概率额外生成一只大史莱姆。
   if self.rng.below(5) == 0 {
-    self.spawn_enemy_at_edge(true, hp)
+    self.spawn_enemy_at_edge(BigSlime, hp)
+  }
+  // 每次刷怪有 20% 概率额外生成一只哥布林。
+  if self.rng.below(5) == 0 {
+    self.spawn_enemy_at_edge(Goblin, hp)
   }
 }
 
 ///|
 /// 在玩家周围 480 像素的圈上随机取一个出生点，并夹回地图边界内。
-fn Game::spawn_enemy_at_edge(self : Game, is_big : Bool, hp : Double) -> Unit {
-  let radius = if is_big { 12.0 * 3.0 } else { 12.0 }
+fn Game::spawn_enemy_at_edge(
+  self : Game,
+  kind : EnemyKind,
+  hp : Double,
+) -> Unit {
+  let radius = match kind {
+    Slime => 12.0
+    BigSlime => 12.0 * 3.0
+    Goblin => 12.0
+  }
   let angle = self.rng.range(0.0, 6.283185307)
   let dist = 480.0
   let mut x = self.player.x + @math.cos(angle) * dist
@@ -126,10 +138,10 @@ fn Game::spawn_enemy_at_edge(self : Game, is_big : Bool, hp : Double) -> Unit {
   if y > field_h - radius {
     y = field_h - radius
   }
-  if is_big {
-    self.enemies.push(Enemy::new_big(x, y, hp))
-  } else {
-    self.enemies.push(Enemy::new(x, y, hp, 65.0))
+  match kind {
+    Slime => self.enemies.push(Enemy::new(x, y, hp, 65.0))
+    BigSlime => self.enemies.push(Enemy::new_big(x, y, hp))
+    Goblin => self.enemies.push(Enemy::new_goblin(x, y, hp))
   }
 }
 
