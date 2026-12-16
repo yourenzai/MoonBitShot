@@ -22,10 +22,7 @@ fn Upgrade::from_int(id : Int32) -> Upgrade {
 fn Upgrade::apply(self : Upgrade, player : Player) -> Unit {
   match self {
     AttackUp => player.damage = player.damage + 5.0
-    HpUp => {
-      player.max_hp = player.max_hp + 20.0
-      player.heal(20.0)
-    }
+    HpUp => player.heal(player.max_hp * 0.5)
     HasteUp => player.interval = player.interval * 0.85
   }
 }
@@ -34,7 +31,7 @@ fn Upgrade::apply(self : Upgrade, player : Player) -> Unit {
 fn Upgrade::name(self : Upgrade) -> String {
   match self {
     AttackUp => "攻击力 +5"
-    HpUp => "最大生命 +20，并回血 20"
+    HpUp => "回复一半血量"
     HasteUp => "攻击速度 +15%"
   }
 }

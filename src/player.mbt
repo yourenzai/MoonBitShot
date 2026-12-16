@@ -5,7 +5,7 @@ priv struct Player {
   mut y : Double
   mut hp : Double
   mut invuln : Double
-  mut max_hp : Double
+  max_hp : Double
   speed : Double
   mut damage : Double
   mut interval : Double
