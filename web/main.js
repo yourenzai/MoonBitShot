@@ -179,9 +179,11 @@ function drawEnemies(data) {
     const r = data[i + 2];
     const kind = data[i + 3];
     if (kind === 1) {
-      // 大史莱姆：红色正方形
+      // 大史莱姆：红色正方形，带两只眼睛
       ctx.fillStyle = "#e5484d";
       ctx.fillRect(x - r, y - r, r * 2, r * 2);
+      circle(x - r / 3, y - r / 4, r / 6, "#2b0d0f");
+      circle(x + r / 3, y - r / 4, r / 6, "#2b0d0f");
     } else {
       circle(x, y, r, "#e5484d");
       circle(x - 4, y - 3, 2, "#2b0d0f");
