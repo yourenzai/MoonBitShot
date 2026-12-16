@@ -93,6 +93,7 @@ pub fn upgrade_choices() -> Array[Int32] {
         AttackUp => 0
         HpUp => 1
         HasteUp => 2
+        TripleShot => 3
       },
     )
   }

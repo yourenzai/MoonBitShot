@@ -1,5 +1,6 @@
 ///|
-/// 自动攻击：找范围内最近的敌人，朝它发射一颗子弹。
+/// 自动攻击：找范围内最近的敌人，朝它发射子弹。
+/// 获得三连发后每次攻击发射三颗扇形子弹，攻击间隔不变。
 fn Game::update_weapon(self : Game, dt : Double) -> Unit {
   let p = self.player
   p.cooldown = p.cooldown - dt
@@ -29,8 +30,25 @@ fn Game::update_weapon(self : Game, dt : Double) -> Unit {
     return
   }
   let speed = 420.0
-  self.bullets.push(
-    Projectile::new(p.x, p.y, dx / len * speed, dy / len * speed, p.damage),
-  )
+  if p.triple_shot {
+    let ux = dx / len
+    let uy = dy / len
+    let spread = 0.18
+    let c = @math.cos(spread)
+    let s = @math.sin(spread)
+    let left_x = (ux * c - uy * s) * speed
+    let left_y = (ux * s + uy * c) * speed
+    let right_x = (ux * c + uy * s) * speed
+    let right_y = (-ux * s + uy * c) * speed
+    self.bullets.push(Projectile::new(p.x, p.y, left_x, left_y, p.damage))
+    self.bullets.push(
+      Projectile::new(p.x, p.y, ux * speed, uy * speed, p.damage),
+    )
+    self.bullets.push(Projectile::new(p.x, p.y, right_x, right_y, p.damage))
+  } else {
+    self.bullets.push(
+      Projectile::new(p.x, p.y, dx / len * speed, dy / len * speed, p.damage),
+    )
+  }
   p.cooldown = p.interval
 }

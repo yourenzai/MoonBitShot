@@ -208,13 +208,17 @@ fn Game::update_orbs(self : Game, dt : Double) -> Unit {
 }
 
 ///|
-/// 升级时抽三个选项。第一版就三种强化，所以是"打乱顺序全给你"，
-/// 想加第四种时这里要改成真随机抽三个。
+/// 升级时抽三个选项。默认是三种常规强化；
+/// 未获得三连发时，每次有 10% 概率用三连发替换其中一个选项。
 fn Game::roll_choices(self : Game) -> Unit {
   self.choices.clear()
   self.choices.push(Upgrade::AttackUp)
   self.choices.push(Upgrade::HpUp)
   self.choices.push(Upgrade::HasteUp)
+  if !self.player.triple_shot && self.rng.below(10) == 0 {
+    let idx = self.rng.below(3)
+    self.choices[idx] = Upgrade::TripleShot
+  }
   let mut i = 2
   while i > 0 {
     let j = self.rng.below(i + 1)
