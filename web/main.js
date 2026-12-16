@@ -173,13 +173,20 @@ function drawPlayer(p) {
 }
 
 function drawEnemies(data) {
-  for (let i = 0; i < data.length; i += 3) {
+  for (let i = 0; i < data.length; i += 4) {
     const x = data[i];
     const y = data[i + 1];
     const r = data[i + 2];
-    circle(x, y, r, "#e5484d");
-    circle(x - 4, y - 3, 2, "#2b0d0f");
-    circle(x + 4, y - 3, 2, "#2b0d0f");
+    const kind = data[i + 3];
+    if (kind === 1) {
+      // 大史莱姆：红色正方形
+      ctx.fillStyle = "#e5484d";
+      ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    } else {
+      circle(x, y, r, "#e5484d");
+      circle(x - 4, y - 3, 2, "#2b0d0f");
+      circle(x + 4, y - 3, 2, "#2b0d0f");
+    }
   }
 }
 

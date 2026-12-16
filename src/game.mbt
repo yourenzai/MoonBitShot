@@ -96,23 +96,38 @@ fn Game::spawn_enemies(self : Game, dt : Double) -> Unit {
   let batch = 1 + (self.elapsed / 90.0).to_int()
   let hp = 20.0 + (self.elapsed / 30.0).to_int().to_double() * 5.0
   for _i = 0; _i < batch; _i = _i + 1 {
-    let angle = self.rng.range(0.0, 6.283185307)
-    let dist = 480.0
-    let mut x = self.player.x + @math.cos(angle) * dist
-    let mut y = self.player.y + @math.sin(angle) * dist
-    // 出生点可能落到地图外，夹回边界内，让史莱姆从画面边缘走进来
-    if x < 20.0 {
-      x = 20.0
-    }
-    if x > field_w - 20.0 {
-      x = field_w - 20.0
-    }
-    if y < 20.0 {
-      y = 20.0
-    }
-    if y > field_h - 20.0 {
-      y = field_h - 20.0
-    }
+    self.spawn_enemy_at_edge(false, hp)
+  }
+  // 每次刷怪有 20% 概率额外生成一只大史莱姆。
+  if self.rng.below(5) == 0 {
+    self.spawn_enemy_at_edge(true, hp)
+  }
+}
+
+///|
+/// 在玩家周围 480 像素的圈上随机取一个出生点，并夹回地图边界内。
+fn Game::spawn_enemy_at_edge(self : Game, is_big : Bool, hp : Double) -> Unit {
+  let radius = if is_big { 12.0 * 3.0 } else { 12.0 }
+  let angle = self.rng.range(0.0, 6.283185307)
+  let dist = 480.0
+  let mut x = self.player.x + @math.cos(angle) * dist
+  let mut y = self.player.y + @math.sin(angle) * dist
+  // 出生点可能落到地图外，按敌人半径夹回边界内
+  if x < radius {
+    x = radius
+  }
+  if x > field_w - radius {
+    x = field_w - radius
+  }
+  if y < radius {
+    y = radius
+  }
+  if y > field_h - radius {
+    y = field_h - radius
+  }
+  if is_big {
+    self.enemies.push(Enemy::new_big(x, y, hp))
+  } else {
     self.enemies.push(Enemy::new(x, y, hp, 65.0))
   }
 }

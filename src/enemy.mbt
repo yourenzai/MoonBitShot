@@ -1,5 +1,13 @@
 ///|
-/// 红色史莱姆。只有一种敌人，行为就三条：追人、撞人、会死。
+/// 敌人类型：普通史莱姆和大史莱姆。
+priv enum EnemyKind {
+  Slime
+  BigSlime
+}
+
+///|
+/// 敌人。行为就三条：追人、撞人、会死。
+/// 大史莱姆体型为普通史莱姆的 3 倍、移速为一半、血量为 2 倍。
 priv struct Enemy {
   mut x : Double
   mut y : Double
@@ -9,6 +17,7 @@ priv struct Enemy {
   mut touch_cooldown : Double
   exp_value : Int32
   radius : Double
+  kind : EnemyKind
 }
 
 ///|
@@ -22,6 +31,32 @@ fn Enemy::new(x : Double, y : Double, hp : Double, speed : Double) -> Enemy {
     touch_cooldown: 0.0,
     exp_value: 5,
     radius: 12.0,
+    kind: Slime,
+  }
+}
+
+///|
+/// 大史莱姆：红色正方形外观，半径 36，移速 32.5，血量 2 倍。
+fn Enemy::new_big(x : Double, y : Double, hp : Double) -> Enemy {
+  {
+    x,
+    y,
+    hp: hp * 2.0,
+    speed: 65.0 / 2.0,
+    damage: 10.0,
+    touch_cooldown: 0.0,
+    exp_value: 5,
+    radius: 12.0 * 3.0,
+    kind: BigSlime,
+  }
+}
+
+///|
+/// 0 表示普通史莱姆，1 表示大史莱姆，供 JS 选择绘制形状。
+fn Enemy::kind_id(self : Enemy) -> Int32 {
+  match self.kind {
+    Slime => 0
+    BigSlime => 1
   }
 }
 
