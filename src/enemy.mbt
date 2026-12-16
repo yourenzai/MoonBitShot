@@ -53,12 +53,12 @@ fn Enemy::new_big(x : Double, y : Double, hp : Double) -> Enemy {
 }
 
 ///|
-/// 哥布林：绿色三角形外观，移速为普通史莱姆的 2 倍，伤害和经验不变。
+/// 哥布林：绿色三角形外观，移速为普通史莱姆的 2 倍，血量减半，伤害和经验不变。
 fn Enemy::new_goblin(x : Double, y : Double, hp : Double) -> Enemy {
   {
     x,
     y,
-    hp,
+    hp: hp / 2.0,
     speed: 65.0 * 2.0,
     damage: 10.0,
     touch_cooldown: 0.0,
