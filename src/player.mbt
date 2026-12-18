@@ -15,6 +15,7 @@ priv struct Player {
   mut exp : Int32
   mut exp_need : Int32
   mut triple_shot : Bool
+  mut heal_on_kill : Bool
   radius : Double
 }
 
@@ -35,6 +36,7 @@ fn Player::new(x : Double, y : Double) -> Player {
     exp: 0,
     exp_need: 20,
     triple_shot: false,
+    heal_on_kill: false,
     radius: 12.0,
   }
 }

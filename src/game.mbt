@@ -169,6 +169,9 @@ fn Game::update_bullets(self : Game, dt : Double) -> Unit {
           ignore(self.enemies.remove(j))
           self.kills = self.kills + 1
           self.orbs.push(Orb::new(e.x, e.y, e.exp_value))
+          if self.player.heal_on_kill && self.rng.below(100) < 2 {
+            self.player.heal(1.0)
+          }
         }
       }
       j = j - 1
