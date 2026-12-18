@@ -212,7 +212,7 @@ fn Game::update_orbs(self : Game, dt : Double) -> Unit {
 
 ///|
 /// 升级时抽三个选项。攻击力和攻击速度达到 Lv3 后不再出现；
-/// 未获得三连发时，每次有 10% 概率用三连发替换其中一个选项。
+/// 未获得三连发时，每次有 35% 概率用三连发替换其中一个选项。
 fn Game::roll_choices(self : Game) -> Unit {
   self.choices.clear()
   if self.player.attack_level < 3 {
@@ -222,7 +222,7 @@ fn Game::roll_choices(self : Game) -> Unit {
   if self.player.haste_level < 3 {
     self.choices.push(Upgrade::HasteUp)
   }
-  if !self.player.triple_shot && self.rng.below(10) == 0 {
+  if !self.player.triple_shot && self.rng.below(100) < 35 {
     if self.choices.length() >= 3 {
       let idx = self.rng.below(3)
       self.choices[idx] = Upgrade::TripleShot
