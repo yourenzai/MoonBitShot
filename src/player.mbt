@@ -18,6 +18,7 @@ priv struct Player {
   mut heal_on_kill : Bool
   mut attack_level : Int32
   mut haste_level : Int32
+  mut scatter_shot : Bool
   radius : Double
 }
 
@@ -41,6 +42,7 @@ fn Player::new(x : Double, y : Double) -> Player {
     heal_on_kill: false,
     attack_level: 0,
     haste_level: 0,
+    scatter_shot: false,
     radius: 12.0,
   }
 }

@@ -1,6 +1,7 @@
 ///|
 /// 自动攻击：找范围内最近的敌人，朝它发射子弹。
-/// 获得三连发后每次攻击沿直线发射三颗子弹，攻击间隔不变。
+/// 获得三连发后每次攻击沿直线发射三颗子弹；
+/// 获得散弹后每次攻击发射五颗扇形子弹，攻击间隔不变。
 fn Game::update_weapon(self : Game, dt : Double) -> Unit {
   let p = self.player
   p.cooldown = p.cooldown - dt
@@ -30,7 +31,19 @@ fn Game::update_weapon(self : Game, dt : Double) -> Unit {
     return
   }
   let speed = 420.0
-  if p.triple_shot {
+  if p.scatter_shot {
+    let ux = dx / len
+    let uy = dy / len
+    let step_angle = 0.18
+    for i = -2; i <= 2; i = i + 1 {
+      let angle = step_angle * i.to_double()
+      let c = @math.cos(angle)
+      let s = @math.sin(angle)
+      let vx = (ux * c - uy * s) * speed
+      let vy = (ux * s + uy * c) * speed
+      self.bullets.push(Projectile::new(p.x, p.y, vx, vy, p.damage))
+    }
+  } else if p.triple_shot {
     let ux = dx / len
     let uy = dy / len
     let vx = ux * speed

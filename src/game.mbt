@@ -212,23 +212,41 @@ fn Game::update_orbs(self : Game, dt : Double) -> Unit {
 
 ///|
 /// 升级时抽三个选项。攻击力和攻击速度达到 Lv3 后不再出现；
-/// 未获得三连发时，每次有 35% 概率用三连发替换其中一个选项。
+/// 三连发和散弹各自有 35% 概率出现，优先把特殊技能放进选项中。
 fn Game::roll_choices(self : Game) -> Unit {
-  self.choices.clear()
+  let base : Array[Upgrade] = []
   if self.player.attack_level < 3 {
-    self.choices.push(Upgrade::AttackUp)
+    base.push(Upgrade::AttackUp)
   }
-  self.choices.push(Upgrade::HpUp)
+  base.push(Upgrade::HpUp)
   if self.player.haste_level < 3 {
-    self.choices.push(Upgrade::HasteUp)
+    base.push(Upgrade::HasteUp)
   }
-  if !self.player.triple_shot && self.rng.below(100) < 35 {
-    if self.choices.length() >= 3 {
-      let idx = self.rng.below(3)
-      self.choices[idx] = Upgrade::TripleShot
-    } else {
-      self.choices.push(Upgrade::TripleShot)
-    }
+  let specials : Array[Upgrade] = []
+  if !self.player.triple_shot &&
+    !self.player.scatter_shot &&
+    self.rng.below(100) < 35 {
+    specials.push(Upgrade::TripleShot)
+  }
+  if !self.player.scatter_shot && self.rng.below(100) < 35 {
+    specials.push(Upgrade::ScatterShot)
+  }
+  self.choices.clear()
+  for i = 0; i < specials.length(); i = i + 1 {
+    self.choices.push(specials[i])
+  }
+  let mut i = base.length() - 1
+  while i > 0 {
+    let j = self.rng.below(i + 1)
+    let tmp = base[i]
+    base[i] = base[j]
+    base[j] = tmp
+    i = i - 1
+  }
+  let mut k = 0
+  while self.choices.length() < 3 && k < base.length() {
+    self.choices.push(base[k])
+    k = k + 1
   }
   let mut i = self.choices.length() - 1
   while i > 0 {
