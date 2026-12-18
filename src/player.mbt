@@ -123,7 +123,7 @@ fn Player::gain_exp(self : Player, amount : Int32) -> Bool {
   if self.exp >= self.exp_need {
     self.exp = self.exp - self.exp_need
     self.level = self.level + 1
-    self.exp_need = 20 + 10 * (self.level - 1)
+    self.exp_need = self.exp_need * 2
     return true
   }
   false
