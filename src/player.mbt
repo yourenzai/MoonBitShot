@@ -23,9 +23,9 @@ fn Player::new(x : Double, y : Double) -> Player {
   {
     x,
     y,
-    hp: 100.0,
+    hp: 10.0,
     invuln: 0.0,
-    max_hp: 100.0,
+    max_hp: 10.0,
     speed: 180.0,
     damage: 10.0,
     interval: 1.0,
