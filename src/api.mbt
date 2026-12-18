@@ -111,7 +111,7 @@ pub fn choose_upgrade(idx : Int32) -> Unit {
 /// 这样以后加第四种强化只改一个地方。
 #export_name("upgrade_text")
 pub fn upgrade_text(id : Int32) -> String {
-  Upgrade::from_int(id).name()
+  Upgrade::from_int(id).name(game.player)
 }
 
 ///|

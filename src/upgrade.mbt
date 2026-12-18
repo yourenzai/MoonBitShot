@@ -19,23 +19,30 @@ fn Upgrade::from_int(id : Int32) -> Upgrade {
 }
 
 ///|
-/// 把强化作用到玩家身上。注意这里不暂停、不回血以外的副作用，
-/// 保持"一个选项只改一件事"。
+/// 把强化作用到玩家身上。攻击力和攻击速度从 Lv0 开始，最高升到 Lv3。
 fn Upgrade::apply(self : Upgrade, player : Player) -> Unit {
   match self {
-    AttackUp => player.damage = player.damage + 5.0
+    AttackUp =>
+      if player.attack_level < 3 {
+        player.damage = player.damage + 5.0
+        player.attack_level = player.attack_level + 1
+      }
     HpUp => player.heal_on_kill = true
-    HasteUp => player.interval = player.interval * 0.85
+    HasteUp =>
+      if player.haste_level < 3 {
+        player.interval = player.interval * 0.85
+        player.haste_level = player.haste_level + 1
+      }
     TripleShot => player.triple_shot = true
   }
 }
 
 ///|
-fn Upgrade::name(self : Upgrade) -> String {
+fn Upgrade::name(self : Upgrade, player : Player) -> String {
   match self {
-    AttackUp => "攻击力 +5"
+    AttackUp => "攻击力 +5（Lv.\{player.attack_level}/3）"
     HpUp => "击杀回血：2% 概率回复 1 HP"
-    HasteUp => "攻击速度 +15%"
+    HasteUp => "攻击速度 +15%（Lv.\{player.haste_level}/3）"
     TripleShot => "三连发"
   }
 }
