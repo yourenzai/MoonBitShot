@@ -30,7 +30,7 @@ fn Game::update_weapon(self : Game, dt : Double) -> Unit {
   if len < 0.0001 {
     return
   }
-  let speed = 420.0
+  let speed = 420.0 * 0.8
   if p.scatter_shot {
     let ux = dx / len
     let uy = dy / len
