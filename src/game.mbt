@@ -94,7 +94,7 @@ fn Game::spawn_enemies(self : Game, dt : Double) -> Unit {
   let interval = 2.00 - self.elapsed * 0.008
   self.spawn_timer = if interval < 0.90 { 0.90 } else { interval }
   // 血量不随时间成长，难度通过每次增加刷新数量来叠加。
-  let batch = 1 + (self.elapsed / 30.0).to_int()
+  let batch = 1 + (self.elapsed / 40.0).to_int()
   let hp = 20.0
   for _i = 0; _i < batch; _i = _i + 1 {
     self.spawn_enemy_at_edge(Slime, hp)
