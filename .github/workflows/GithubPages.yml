@@ -32,11 +32,8 @@ jobs:
           mkdir -p _site/_build/js/release/build/src
           cp -r web/* _site/web/
           cp _build/js/release/build/src/src.js _site/_build/js/release/build/src/src.js
-          cat > _site/index.html <<'EOF'
-          <!doctype html>
-          <meta http-equiv="refresh" content="0; url=web/index.html">
-          <a href="web/index.html">打开 MoonBitShot</a>
-          EOF
+          cp web/index.html _site/index.html
+          sed -i 's|<head>|<head>\n  <base href="web/">|' _site/index.html
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
