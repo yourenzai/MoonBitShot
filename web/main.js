@@ -24,6 +24,19 @@ ctx.scale(dpr, dpr);
 let state = "playing";
 let seed = 1;
 
+// ---------- 玩家精灵图 ----------
+const playerSheet = new Image();
+playerSheet.src = "assets/player-sheet.png";
+const SHEET_ROWS = 4;
+const WALK_COLS = 3;
+const SHOOT_COLS = 4;
+const PLAYER_SPRITE_H = 64;
+const FIRE_ANIM_TIME = 0.22;
+let facing = "right";
+let walkTime = 0;
+let fireTimer = 0;
+let playerMoving = false;
+
 // ---------- 键盘 ----------
 const keys = new Set();
 const LEFT = ["a", "A", "ArrowLeft"];
@@ -120,6 +133,10 @@ function startGame() {
   el.paused.classList.add("hidden");
   el.choices.innerHTML = "";
   keys.clear();
+  facing = "right";
+  walkTime = 0;
+  fireTimer = 0;
+  playerMoving = false;
   last = performance.now();
 }
 
@@ -154,22 +171,68 @@ function drawField() {
   }
 }
 
+function drawPlayerSprite(x, y) {
+  if (!playerSheet.complete || playerSheet.naturalWidth === 0) return false;
+  let row = 1;
+  let col = 1;
+  let cols = WALK_COLS;
+  if (fireTimer > 0) {
+    cols = SHOOT_COLS;
+    const frame = Math.min(
+      3,
+      Math.floor((FIRE_ANIM_TIME - fireTimer) / (FIRE_ANIM_TIME / 4)),
+    );
+    if (facing === "left") {
+      row = frame < 2 ? 2 : 3;
+      col = frame % 2;
+    } else {
+      row = frame < 2 ? 2 : 3;
+      col = 2 + (frame % 2);
+    }
+  } else if (playerMoving) {
+    const frame = Math.floor(walkTime * 10) % 6;
+    row = frame < 3 ? 0 : 1;
+    col = frame % 3;
+    cols = WALK_COLS;
+  }
+  const sw = playerSheet.naturalWidth / cols;
+  const sh = playerSheet.naturalHeight / SHEET_ROWS;
+  const dh = PLAYER_SPRITE_H;
+  const dw = (dh * sw) / sh;
+  ctx.drawImage(
+    playerSheet,
+    col * sw,
+    row * sh,
+    sw,
+    sh,
+    x - dw / 2,
+    y - dh / 2,
+    dw,
+    dh,
+  );
+  return true;
+}
+
 function drawPlayer(p) {
   const [x, y, hp, maxHp] = p;
-  const r = 12;
-  ctx.save();
-  ctx.shadowColor = "#6ee7ff";
-  ctx.shadowBlur = 18;
-  circle(x, y, r, "#6ee7ff");
-  ctx.restore();
-  circle(x - 4, y - 3, 2, "#0b0e14");
-  circle(x + 4, y - 3, 2, "#0b0e14");
+  if (!drawPlayerSprite(x, y)) {
+    // 图片加载完成前的兜底绘制
+    const r = 12;
+    ctx.save();
+    ctx.shadowColor = "#6ee7ff";
+    ctx.shadowBlur = 18;
+    circle(x, y, r, "#6ee7ff");
+    ctx.restore();
+    circle(x - 4, y - 3, 2, "#0b0e14");
+    circle(x + 4, y - 3, 2, "#0b0e14");
+  }
   // 随身血条
   const w = 34;
+  const barY = y - 40;
   ctx.fillStyle = "#0009";
-  ctx.fillRect(x - w / 2, y - r - 10, w, 4);
+  ctx.fillRect(x - w / 2, barY, w, 4);
   ctx.fillStyle = "#ff5a5a";
-  ctx.fillRect(x - w / 2, y - r - 10, (w * hp) / maxHp, 4);
+  ctx.fillRect(x - w / 2, barY, (w * hp) / maxHp, 4);
 }
 
 function drawEnemies(data) {
@@ -230,7 +293,11 @@ function frame(now) {
   last = now;
 
   if (state === "playing") {
-    mb.step(dt, held(UP), held(DOWN), held(LEFT), held(RIGHT));
+    const up = held(UP);
+    const down = held(DOWN);
+    const left = held(LEFT);
+    const right = held(RIGHT);
+    mb.step(dt, up, down, left, right);
     if (mb.is_level_up()) {
       showChoices();
     } else if (mb.is_game_over()) {
@@ -238,6 +305,50 @@ function frame(now) {
       const p = toArr(mb.player_state());
       el.result.innerHTML = `存活 ${p[7].toFixed(1)} 秒 · 击杀 ${p[8]} · 等级 ${p[4]}`;
       el.gameover.classList.remove("hidden");
+    }
+
+    playerMoving = up || down || left || right;
+    if (left && !right) {
+      facing = "left";
+    } else if (right && !left) {
+      facing = "right";
+    }
+    if (playerMoving) {
+      walkTime += dt;
+    } else {
+      walkTime = 0;
+    }
+
+    const p = toArr(mb.player_state());
+    const bullets = toArr(mb.bullet_data());
+    let firingNow = false;
+    for (let i = 0; i < bullets.length; i += 2) {
+      const dx = bullets[i] - p[0];
+      const dy = bullets[i + 1] - p[1];
+      if (dx * dx + dy * dy < 28 * 28) {
+        firingNow = true;
+        break;
+      }
+    }
+    if (firingNow) {
+      fireTimer = Math.max(fireTimer, FIRE_ANIM_TIME);
+      const e = toArr(mb.enemy_data());
+      let bestSq = 250 * 250;
+      let aimX = null;
+      for (let i = 0; i < e.length; i += 4) {
+        const dx = e[i] - p[0];
+        const dy = e[i + 1] - p[1];
+        const sq = dx * dx + dy * dy;
+        if (sq < bestSq) {
+          bestSq = sq;
+          aimX = dx;
+        }
+      }
+      if (aimX !== null) {
+        facing = aimX < 0 ? "left" : "right";
+      }
+    } else if (fireTimer > 0) {
+      fireTimer = Math.max(0, fireTimer - dt);
     }
   }
 

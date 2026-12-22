@@ -49,6 +49,7 @@
 - 死亡结算、暂停与重开
 - 固定种子的 xorshift32 伪随机数发生器
 - 暂停、升级弹层与结算弹层
+- 玩家像素角色精灵图：行走动画、左右朝向与开火动画
 
 ## 在线试玩
 
@@ -136,7 +137,9 @@ MoonBitShot/
 ├── web/
 │   ├── index.html            # 页面骨架、HUD 与弹层
 │   ├── style.css             # 样式
-│   └── main.js               # 输入、绘制与游戏循环
+│   ├── main.js               # 输入、绘制与游戏循环
+│   └── assets/
+│       └── player-sheet.png  # 玩家角色行走与开火精灵图
 └── .github/
     └── workflows/
         ├── stable_check.yml  # 构建、格式化和测试检查
