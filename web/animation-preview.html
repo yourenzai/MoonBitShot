@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>MoonBitShot 动画预览</title>
+  <style>
+    html, body {
+      margin: 0;
+      min-height: 100%;
+      background: #0b0e14;
+      color: #e6edf3;
+      font-family: ui-monospace, "Cascadia Mono", Consolas, "Microsoft YaHei", monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+    canvas {
+      background: #10141c;
+      border-radius: 12px;
+      box-shadow: 0 0 0 1px #223, 0 20px 60px #0009;
+      max-width: 98vw;
+      height: auto;
+    }
+    p { margin: 0; color: #8b98a9; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <canvas id="c" width="1000" height="560"></canvas>
+  <p>MoonBitShot 角色与史莱姆动画预览</p>
+  <script>
+    const canvas = document.getElementById("c");
+    const ctx = canvas.getContext("2d");
+    ctx.imageSmoothingEnabled = false;
+
+    const playerSheet = new Image();
+    playerSheet.src = "assets/player-sheet.png";
+    const playerIdle = new Image();
+    playerIdle.src = "assets/player-idle.png";
+    const slimeSheet = new Image();
+    slimeSheet.src = "assets/slime-sheet.png";
+
+    const SLIME_FRAMES = [
+      [180, 227, 320, 280],
+      [615, 227, 320, 280],
+      [1068, 227, 320, 280],
+      [180, 672, 320, 280],
+      [633, 672, 320, 280],
+      [1068, 672, 320, 280],
+    ];
+
+    const COLS = 4;
+    const ROWS = 3;
+    const CELL_W = 250;
+    const CELL_H = 186;
+
+    function panel(index, label) {
+      const col = index % COLS;
+      const row = Math.floor(index / COLS);
+      const x = col * CELL_W;
+      const y = row * CELL_H;
+      ctx.fillStyle = "#0d121a";
+      ctx.fillRect(x + 6, y + 6, CELL_W - 12, CELL_H - 12);
+      ctx.strokeStyle = "#1c2635";
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + 6.5, y + 6.5, CELL_W - 13, CELL_H - 13);
+      ctx.fillStyle = "#8b98a9";
+      ctx.font = "13px ui-monospace, Consolas, 'Microsoft YaHei', monospace";
+      ctx.textAlign = "left";
+      ctx.fillText(label, x + 16, y + 28);
+      return { cx: x + CELL_W / 2, cy: y + CELL_H / 2 + 14 };
+    }
+
+    function drawPlayerFrame(cx, cy, row, col, cols, height = 104) {
+      const sw = playerSheet.naturalWidth / cols;
+      const sh = playerSheet.naturalHeight / 4;
+      const dh = height;
+      const dw = (dh * sw) / sh;
+      ctx.drawImage(playerSheet, col * sw, row * sh, sw, sh, cx - dw / 2, cy - dh / 2, dw, dh);
+    }
+
+    function drawIdle(cx, cy, height = 104) {
+      const dw = (height * playerIdle.naturalWidth) / playerIdle.naturalHeight;
+      ctx.drawImage(playerIdle, cx - dw / 2, cy - height / 2, dw, height);
+    }
+
+    function drawSlime(cx, cy, idx, height = 54) {
+      const [sx, sy, sw, sh] = SLIME_FRAMES[idx];
+      const dw = (height * sw) / sh;
+      ctx.drawImage(slimeSheet, sx, sy, sw, sh, cx - dw / 2, cy - height / 2, dw, height);
+    }
+
+    function frame(now) {
+      const t = now / 1000;
+      ctx.fillStyle = "#10141c";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      const walkFrame = Math.floor(t * 10) % 3;
+      const fireFrame = Math.floor(t * 8) % 2;
+      const slimeFrame = Math.floor(t * 8) % 3;
+
+      let p = panel(0, "玩家待机");
+      drawIdle(p.cx, p.cy);
+
+      p = panel(1, "玩家向左行走");
+      drawPlayerFrame(p.cx, p.cy, 0, walkFrame, 3);
+
+      p = panel(2, "玩家向右行走");
+      drawPlayerFrame(p.cx, p.cy, 1, walkFrame, 3);
+
+      p = panel(3, "史莱姆向左移动");
+      drawSlime(p.cx, p.cy, slimeFrame);
+
+      p = panel(4, "玩家站立开火 · 左");
+      drawPlayerFrame(p.cx, p.cy, 2, fireFrame === 0 ? 1 : 0, 4);
+
+      p = panel(5, "玩家站立开火 · 右");
+      drawPlayerFrame(p.cx, p.cy, 2, fireFrame === 0 ? 3 : 2, 4);
+
+      p = panel(6, "玩家移动开火 · 左");
+      drawPlayerFrame(p.cx, p.cy, 3, fireFrame, 4);
+
+      p = panel(7, "玩家移动开火 · 右");
+      drawPlayerFrame(p.cx, p.cy, 3, 2 + fireFrame, 4);
+
+      p = panel(8, "史莱姆向右移动");
+      drawSlime(p.cx, p.cy, 3 + slimeFrame);
+
+      p = panel(9, "大史莱姆向左移动");
+      drawSlime(p.cx, p.cy, slimeFrame, 96);
+
+      p = panel(10, "大史莱姆向右移动");
+      drawSlime(p.cx, p.cy, 3 + slimeFrame, 96);
+
+      p = panel(11, "玩家与史莱姆");
+      drawSlime(p.cx + 58, p.cy + 10, slimeFrame, 44);
+      drawSlime(p.cx + 20, p.cy + 20, 3 + slimeFrame, 30);
+      drawIdle(p.cx - 46, p.cy, 100);
+
+      requestAnimationFrame(frame);
+    }
+
+    Promise.all([
+      new Promise((r) => playerSheet.complete ? r() : (playerSheet.onload = r)),
+      new Promise((r) => playerIdle.complete ? r() : (playerIdle.onload = r)),
+      new Promise((r) => slimeSheet.complete ? r() : (slimeSheet.onload = r)),
+    ]).then(() => requestAnimationFrame(frame));
+  </script>
+</body>
+</html>
