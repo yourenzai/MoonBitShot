@@ -338,19 +338,11 @@ function drawOrbs(data) {
     const x = data[i];
     const y = data[i + 1];
     ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(Math.PI / 4);
     ctx.shadowColor = "#4aa3ff";
     ctx.shadowBlur = 14;
-    ctx.fillStyle = "#4aa3ff";
-    ctx.fillRect(-4, -4, 8, 8);
+    circle(x, y, 4, "#4aa3ff");
     ctx.restore();
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(Math.PI / 4);
-    ctx.fillStyle = "#d6f0ff";
-    ctx.fillRect(-2, -2, 4, 4);
-    ctx.restore();
+    circle(x, y, 2, "#d6f0ff");
   }
 }
 
