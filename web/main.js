@@ -56,7 +56,7 @@ const PLAYER_SHOOT_MOVE = [
 ];
 const PLAYER_SPRITE_H = 64;
 const FIRE_ANIM_TIME = 0.22;
-let facing = "right";
+let facing = "front";
 let walkTime = 0;
 let fireTimer = 0;
 let playerMoving = false;
@@ -171,7 +171,7 @@ function startGame() {
   el.paused.classList.add("hidden");
   el.choices.innerHTML = "";
   keys.clear();
-  facing = "right";
+  facing = "front";
   walkTime = 0;
   fireTimer = 0;
   playerMoving = false;
@@ -238,7 +238,14 @@ function drawPlayerSprite(x, y) {
     const col = Math.floor(walkTime * 10) % 3;
     return drawPlayerSheetFrame(x, y, PLAYER_WALK_FRAMES[row * 3 + col]);
   }
-  // 原地站立：优先使用独立的正面站立图，不需要等待其他精灵图
+  // 原地待机：面向左 / 右时使用对应方向的持枪待机帧
+  if (facing === "left") {
+    return drawPlayerSheetFrame(x, y, PLAYER_SHOOT_STAND[0]);
+  }
+  if (facing === "right") {
+    return drawPlayerSheetFrame(x, y, PLAYER_SHOOT_STAND[2]);
+  }
+  // 正面待机：使用独立的正面站立图，不需要等待其他精灵图
   if (playerIdle.complete && playerIdle.naturalWidth > 0) {
     const dh = PLAYER_SPRITE_H;
     const dw = (dh * playerIdle.naturalWidth) / playerIdle.naturalHeight;
