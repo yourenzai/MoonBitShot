@@ -258,7 +258,7 @@ function drawPlayer(p) {
   ctx.fillRect(x - w / 2, barY, (w * hp) / maxHp, 4);
 }
 
-function drawEnemies(data, elapsed) {
+function drawEnemies(data, elapsed, playerX) {
   for (let i = 0; i < data.length; i += 4) {
     const x = data[i];
     const y = data[i + 1];
@@ -267,7 +267,10 @@ function drawEnemies(data, elapsed) {
     if (kind === 0 || kind === 1) {
       if (slimeSheet.complete && slimeSheet.naturalWidth > 0) {
         const scale = kind === 1 ? 3 : 1;
-        const frameIdx = (Math.floor(elapsed * 8) + i / 4) % SLIME_FRAMES.length;
+        // 上排 3 帧向右移动，下排 3 帧向左移动
+        const rowBase = x <= playerX ? 0 : 3;
+        const frameInRow = (Math.floor(elapsed * 10) + i / 4) % 3;
+        const frameIdx = rowBase + frameInRow;
         const [sx, sy, sw, sh] = SLIME_FRAMES[frameIdx];
         const dh = SLIME_SPRITE_H * scale;
         const dw = (dh * sw) / sh;
@@ -394,7 +397,7 @@ function frame(now) {
   const playerState = toArr(mb.player_state());
   drawField();
   drawOrbs(toArr(mb.orb_data()));
-  drawEnemies(toArr(mb.enemy_data()), playerState[7]);
+  drawEnemies(toArr(mb.enemy_data()), playerState[7], playerState[0]);
   drawBullets(toArr(mb.bullet_data()));
   drawPlayer(playerState);
   updateHud();
