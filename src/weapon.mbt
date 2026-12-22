@@ -48,7 +48,7 @@ fn Game::update_weapon(self : Game, dt : Double) -> Unit {
     let uy = dy / len
     let vx = ux * speed
     let vy = uy * speed
-    let gap = 12.0
+    let gap = 24.0
     self.bullets.push(
       Projectile::new(
         p.x - ux * gap * 2.0,
