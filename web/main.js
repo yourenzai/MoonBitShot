@@ -29,9 +29,31 @@ const playerSheet = new Image();
 playerSheet.src = "assets/player-sheet.png";
 const playerIdle = new Image();
 playerIdle.src = "assets/player-idle.png";
-const SHEET_ROWS = 4;
-const WALK_COLS = 3;
-const SHOOT_COLS = 4;
+// 按每个角色实际包围盒裁剪，保证行走时原地踏步不左右跳动
+const PLAYER_WALK_FRAMES = [
+  // 上排：向左行走 3 帧
+  [158, 0, 270, 392],
+  [486, 0, 270, 392],
+  [812, 0, 270, 392],
+  // 下排：向右行走 3 帧
+  [166, 387, 270, 392],
+  [496, 387, 270, 392],
+  [822, 387, 270, 392],
+];
+const PLAYER_SHOOT_STAND = [
+  // 第三组：站立开火（左瞄准 / 左开火 / 右瞄准 / 右开火）
+  [10, 779, 300, 392],
+  [302, 779, 300, 392],
+  [627, 779, 300, 392],
+  [953, 779, 300, 392],
+];
+const PLAYER_SHOOT_MOVE = [
+  // 第四组：移动开火（左 2 帧 / 右 2 帧）
+  [0, 1168, 300, 392],
+  [305, 1168, 300, 392],
+  [647, 1168, 300, 392],
+  [953, 1168, 300, 392],
+];
 const PLAYER_SPRITE_H = 64;
 const FIRE_ANIM_TIME = 0.22;
 let facing = "right";
@@ -187,23 +209,12 @@ function drawField() {
   }
 }
 
-function drawPlayerSheetFrame(x, y, row, col, cols) {
+function drawPlayerSheetFrame(x, y, rect) {
   if (!playerSheet.complete || playerSheet.naturalWidth === 0) return false;
-  const sw = playerSheet.naturalWidth / cols;
-  const sh = playerSheet.naturalHeight / SHEET_ROWS;
+  const [sx, sy, sw, sh] = rect;
   const dh = PLAYER_SPRITE_H;
   const dw = (dh * sw) / sh;
-  ctx.drawImage(
-    playerSheet,
-    col * sw,
-    row * sh,
-    sw,
-    sh,
-    x - dw / 2,
-    y - dh / 2,
-    dw,
-    dh,
-  );
+  ctx.drawImage(playerSheet, sx, sy, sw, sh, x - dw / 2, y - dh / 2, dw, dh);
   return true;
 }
 
@@ -214,18 +225,18 @@ function drawPlayerSprite(x, y) {
       // 第四组：移动开火，2 帧循环
       const frame = Math.floor(walkTime * 12) % 2;
       const col = facing === "left" ? frame : 2 + frame;
-      return drawPlayerSheetFrame(x, y, 3, col, SHOOT_COLS);
+      return drawPlayerSheetFrame(x, y, PLAYER_SHOOT_MOVE[col]);
     }
     // 第三组：站立开火，先枪口火焰再恢复举枪
     const frame = elapsed < 0.13 ? 1 : 0;
     const col = facing === "left" ? frame : 2 + frame;
-    return drawPlayerSheetFrame(x, y, 2, col, SHOOT_COLS);
+    return drawPlayerSheetFrame(x, y, PLAYER_SHOOT_STAND[col]);
   }
   if (playerMoving) {
-    // 前两组分别是向左 / 向右移动的 3 帧动画
+    // 前两组分别是向左 / 向右移动的原地踏步动画
     const row = facing === "left" ? 0 : 1;
     const col = Math.floor(walkTime * 10) % 3;
-    return drawPlayerSheetFrame(x, y, row, col, WALK_COLS);
+    return drawPlayerSheetFrame(x, y, PLAYER_WALK_FRAMES[row * 3 + col]);
   }
   // 原地站立：优先使用独立的正面站立图，不需要等待其他精灵图
   if (playerIdle.complete && playerIdle.naturalWidth > 0) {
@@ -234,7 +245,7 @@ function drawPlayerSprite(x, y) {
     ctx.drawImage(playerIdle, x - dw / 2, y - dh / 2, dw, dh);
     return true;
   }
-  return drawPlayerSheetFrame(x, y, 1, 1, WALK_COLS);
+  return drawPlayerSheetFrame(x, y, PLAYER_WALK_FRAMES[4]);
 }
 
 function drawPlayer(p) {

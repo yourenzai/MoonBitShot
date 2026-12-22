@@ -72,12 +72,32 @@
       return { cx: x + CELL_W / 2, cy: y + CELL_H / 2 + 14 };
     }
 
-    function drawPlayerFrame(cx, cy, row, col, cols, height = 104) {
-      const sw = playerSheet.naturalWidth / cols;
-      const sh = playerSheet.naturalHeight / 4;
+    const PLAYER_WALK_FRAMES = [
+      [158, 0, 270, 392],
+      [486, 0, 270, 392],
+      [812, 0, 270, 392],
+      [166, 387, 270, 392],
+      [496, 387, 270, 392],
+      [822, 387, 270, 392],
+    ];
+    const PLAYER_SHOOT_STAND = [
+      [10, 779, 300, 392],
+      [302, 779, 300, 392],
+      [627, 779, 300, 392],
+      [953, 779, 300, 392],
+    ];
+    const PLAYER_SHOOT_MOVE = [
+      [0, 1168, 300, 392],
+      [305, 1168, 300, 392],
+      [647, 1168, 300, 392],
+      [953, 1168, 300, 392],
+    ];
+
+    function drawPlayerFrame(cx, cy, rect, height = 104) {
+      const [sx, sy, sw, sh] = rect;
       const dh = height;
       const dw = (dh * sw) / sh;
-      ctx.drawImage(playerSheet, col * sw, row * sh, sw, sh, cx - dw / 2, cy - dh / 2, dw, dh);
+      ctx.drawImage(playerSheet, sx, sy, sw, sh, cx - dw / 2, cy - dh / 2, dw, dh);
     }
 
     function drawIdle(cx, cy, height = 104) {
@@ -103,26 +123,26 @@
       let p = panel(0, "玩家待机");
       drawIdle(p.cx, p.cy);
 
-      p = panel(1, "玩家向左行走");
-      drawPlayerFrame(p.cx, p.cy, 0, walkFrame, 3);
+      p = panel(1, "玩家原地踏步 · 左");
+      drawPlayerFrame(p.cx, p.cy, PLAYER_WALK_FRAMES[walkFrame]);
 
-      p = panel(2, "玩家向右行走");
-      drawPlayerFrame(p.cx, p.cy, 1, walkFrame, 3);
+      p = panel(2, "玩家原地踏步 · 右");
+      drawPlayerFrame(p.cx, p.cy, PLAYER_WALK_FRAMES[3 + walkFrame]);
 
       p = panel(3, "史莱姆向左移动");
       drawSlime(p.cx, p.cy, slimeFrame);
 
       p = panel(4, "玩家站立开火 · 左");
-      drawPlayerFrame(p.cx, p.cy, 2, fireFrame === 0 ? 1 : 0, 4);
+      drawPlayerFrame(p.cx, p.cy, PLAYER_SHOOT_STAND[fireFrame === 0 ? 1 : 0]);
 
       p = panel(5, "玩家站立开火 · 右");
-      drawPlayerFrame(p.cx, p.cy, 2, fireFrame === 0 ? 3 : 2, 4);
+      drawPlayerFrame(p.cx, p.cy, PLAYER_SHOOT_STAND[fireFrame === 0 ? 3 : 2]);
 
       p = panel(6, "玩家移动开火 · 左");
-      drawPlayerFrame(p.cx, p.cy, 3, fireFrame, 4);
+      drawPlayerFrame(p.cx, p.cy, PLAYER_SHOOT_MOVE[fireFrame]);
 
       p = panel(7, "玩家移动开火 · 右");
-      drawPlayerFrame(p.cx, p.cy, 3, 2 + fireFrame, 4);
+      drawPlayerFrame(p.cx, p.cy, PLAYER_SHOOT_MOVE[2 + fireFrame]);
 
       p = panel(8, "史莱姆向右移动");
       drawSlime(p.cx, p.cy, 3 + slimeFrame);
