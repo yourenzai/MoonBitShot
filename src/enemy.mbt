@@ -1,4 +1,8 @@
 ///|
+/// 普通史莱姆基础移速，其他敌人按此派生。
+let slime_speed : Double = 52.0
+
+///|
 /// 敌人类型：普通史莱姆、大史莱姆和哥布林。
 priv enum EnemyKind {
   Slime
@@ -37,13 +41,13 @@ fn Enemy::new(x : Double, y : Double, hp : Double, speed : Double) -> Enemy {
 }
 
 ///|
-/// 大史莱姆：红色正方形外观，半径 36，移速 32.5，血量/伤害/经验均为 2 倍。
+/// 大史莱姆：红色正方形外观，半径 36，移速 26（普通史莱姆的一半），血量/伤害/经验均为 2 倍。
 fn Enemy::new_big(x : Double, y : Double, hp : Double) -> Enemy {
   {
     x,
     y,
     hp: hp * 2.0,
-    speed: 65.0 / 2.0,
+    speed: slime_speed / 2.0,
     damage: 1.0 * 2.0,
     touch_cooldown: 0.0,
     exp_value: 5 * 2,
@@ -59,7 +63,7 @@ fn Enemy::new_goblin(x : Double, y : Double, hp : Double) -> Enemy {
     x,
     y,
     hp: hp / 2.0,
-    speed: 65.0 * 2.0,
+    speed: slime_speed * 2.0,
     damage: 1.0,
     touch_cooldown: 0.0,
     exp_value: 5,

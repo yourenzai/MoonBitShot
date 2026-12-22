@@ -139,7 +139,7 @@ fn Game::spawn_enemy_at_edge(
     y = field_h - radius
   }
   match kind {
-    Slime => self.enemies.push(Enemy::new(x, y, hp, 65.0))
+    Slime => self.enemies.push(Enemy::new(x, y, hp, slime_speed))
     BigSlime => self.enemies.push(Enemy::new_big(x, y, hp))
     Goblin => self.enemies.push(Enemy::new_goblin(x, y, hp))
   }
