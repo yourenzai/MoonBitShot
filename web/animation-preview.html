@@ -38,6 +38,8 @@
     playerSheet.src = "assets/player-sheet.png";
     const playerIdle = new Image();
     playerIdle.src = "assets/player-idle.png";
+    const playerIdleRight = new Image();
+    playerIdleRight.src = "assets/player-idle-right.png";
     const slimeSheet = new Image();
     slimeSheet.src = "assets/slime-sheet.png";
 
@@ -50,9 +52,9 @@
       [1068, 672, 320, 280],
     ];
 
-    const COLS = 4;
+    const COLS = 5;
     const ROWS = 3;
-    const CELL_W = 250;
+    const CELL_W = 200;
     const CELL_H = 186;
 
     function panel(index, label) {
@@ -100,9 +102,9 @@
       ctx.drawImage(playerSheet, sx, sy, sw, sh, cx - dw / 2, cy - dh / 2, dw, dh);
     }
 
-    function drawIdle(cx, cy, height = 104) {
-      const dw = (height * playerIdle.naturalWidth) / playerIdle.naturalHeight;
-      ctx.drawImage(playerIdle, cx - dw / 2, cy - height / 2, dw, height);
+    function drawIdle(cx, cy, height = 104, img = playerIdle) {
+      const dw = (height * img.naturalWidth) / img.naturalHeight;
+      ctx.drawImage(img, cx - dw / 2, cy - height / 2, dw, height);
     }
 
     function drawSlime(cx, cy, idx, height = 54) {
@@ -123,40 +125,43 @@
       let p = panel(0, "玩家待机");
       drawIdle(p.cx, p.cy);
 
-      p = panel(1, "玩家原地踏步 · 左");
+      p = panel(1, "玩家待机 · 右");
+      drawIdle(p.cx, p.cy, 104, playerIdleRight);
+
+      p = panel(2, "玩家原地踏步 · 左");
       drawPlayerFrame(p.cx, p.cy, PLAYER_WALK_FRAMES[walkFrame]);
 
-      p = panel(2, "玩家原地踏步 · 右");
+      p = panel(3, "玩家原地踏步 · 右");
       drawPlayerFrame(p.cx, p.cy, PLAYER_WALK_FRAMES[3 + walkFrame]);
 
-      p = panel(3, "史莱姆向左移动");
+      p = panel(4, "史莱姆向左移动");
       drawSlime(p.cx, p.cy, slimeFrame);
 
-      p = panel(4, "玩家站立开火 · 左");
+      p = panel(5, "玩家站立开火 · 左");
       drawPlayerFrame(p.cx, p.cy, PLAYER_SHOOT_STAND[fireFrame === 0 ? 1 : 0]);
 
-      p = panel(5, "玩家站立开火 · 右");
+      p = panel(6, "玩家站立开火 · 右");
       drawPlayerFrame(p.cx, p.cy, PLAYER_SHOOT_STAND[fireFrame === 0 ? 3 : 2]);
 
-      p = panel(6, "玩家移动开火 · 左");
+      p = panel(7, "玩家移动开火 · 左");
       drawPlayerFrame(p.cx, p.cy, PLAYER_SHOOT_MOVE[fireFrame]);
 
-      p = panel(7, "玩家移动开火 · 右");
+      p = panel(8, "玩家移动开火 · 右");
       drawPlayerFrame(p.cx, p.cy, PLAYER_SHOOT_MOVE[2 + fireFrame]);
 
-      p = panel(8, "史莱姆向右移动");
+      p = panel(9, "史莱姆向右移动");
       drawSlime(p.cx, p.cy, 3 + slimeFrame);
 
-      p = panel(9, "大史莱姆向左移动");
+      p = panel(10, "大史莱姆向左移动");
       drawSlime(p.cx, p.cy, slimeFrame, 96);
 
-      p = panel(10, "大史莱姆向右移动");
+      p = panel(11, "大史莱姆向右移动");
       drawSlime(p.cx, p.cy, 3 + slimeFrame, 96);
 
-      p = panel(11, "玩家与史莱姆");
-      drawSlime(p.cx + 58, p.cy + 10, slimeFrame, 44);
-      drawSlime(p.cx + 20, p.cy + 20, 3 + slimeFrame, 30);
-      drawIdle(p.cx - 46, p.cy, 100);
+      p = panel(12, "玩家与史莱姆");
+      drawSlime(p.cx + 48, p.cy + 10, slimeFrame, 38);
+      drawSlime(p.cx + 12, p.cy + 20, 3 + slimeFrame, 26);
+      drawIdle(p.cx - 48, p.cy, 96);
 
       requestAnimationFrame(frame);
     }
@@ -164,6 +169,7 @@
     Promise.all([
       new Promise((r) => playerSheet.complete ? r() : (playerSheet.onload = r)),
       new Promise((r) => playerIdle.complete ? r() : (playerIdle.onload = r)),
+      new Promise((r) => playerIdleRight.complete ? r() : (playerIdleRight.onload = r)),
       new Promise((r) => slimeSheet.complete ? r() : (slimeSheet.onload = r)),
     ]).then(() => requestAnimationFrame(frame));
   </script>

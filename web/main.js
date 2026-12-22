@@ -29,6 +29,8 @@ const playerSheet = new Image();
 playerSheet.src = "assets/player-sheet.png";
 const playerIdle = new Image();
 playerIdle.src = "assets/player-idle.png";
+const playerIdleRight = new Image();
+playerIdleRight.src = "assets/player-idle-right.png";
 // 按每个角色实际包围盒裁剪，保证行走时原地踏步不左右跳动
 const PLAYER_WALK_FRAMES = [
   // 上排：向左行走 3 帧
@@ -238,11 +240,14 @@ function drawPlayerSprite(x, y) {
     const col = Math.floor(walkTime * 10) % 3;
     return drawPlayerSheetFrame(x, y, PLAYER_WALK_FRAMES[row * 3 + col]);
   }
-  // 原地待机：使用独立的正面站立图，不需要等待其他精灵图
-  if (playerIdle.complete && playerIdle.naturalWidth > 0) {
+  // 原地待机：朝右时使用朝右待机图，其他方向使用正面站立图
+  const idleImg = facing === "right" && playerIdleRight.complete && playerIdleRight.naturalWidth > 0
+    ? playerIdleRight
+    : playerIdle;
+  if (idleImg.complete && idleImg.naturalWidth > 0) {
     const dh = PLAYER_SPRITE_H;
-    const dw = (dh * playerIdle.naturalWidth) / playerIdle.naturalHeight;
-    ctx.drawImage(playerIdle, x - dw / 2, y - dh / 2, dw, dh);
+    const dw = (dh * idleImg.naturalWidth) / idleImg.naturalHeight;
+    ctx.drawImage(idleImg, x - dw / 2, y - dh / 2, dw, dh);
     return true;
   }
   return drawPlayerSheetFrame(x, y, PLAYER_WALK_FRAMES[4]);
@@ -428,6 +433,7 @@ function waitForImage(img) {
 Promise.all([
   waitForImage(playerSheet),
   waitForImage(playerIdle),
+  waitForImage(playerIdleRight),
   waitForImage(slimeSheet),
 ]).then(() => {
   el.restart.addEventListener("click", restart);

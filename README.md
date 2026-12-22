@@ -141,8 +141,9 @@ MoonBitShot/
 │   ├── main.js               # 输入、绘制与游戏循环
 │   └── assets/
 │       ├── player-sheet.png  # 玩家角色行走与开火精灵图
-│       ├── player-idle.png   # 玩家原地站立图
-│       └── slime-sheet.png   # 史莱姆移动动画组图
+│       ├── player-idle.png        # 玩家正面站立图
+│       ├── player-idle-right.png  # 玩家朝右站立图
+│       └── slime-sheet.png        # 史莱姆移动动画组图
 └── .github/
     └── workflows/
         ├── stable_check.yml  # 构建、格式化和测试检查
