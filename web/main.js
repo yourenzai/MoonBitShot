@@ -178,16 +178,17 @@ function drawPlayerSprite(x, y) {
   let cols = WALK_COLS;
   if (fireTimer > 0) {
     cols = SHOOT_COLS;
-    const frame = Math.min(
-      3,
-      Math.floor((FIRE_ANIM_TIME - fireTimer) / (FIRE_ANIM_TIME / 4)),
-    );
-    if (facing === "left") {
-      row = frame < 2 ? 2 : 3;
-      col = frame % 2;
+    const elapsed = FIRE_ANIM_TIME - fireTimer;
+    if (playerMoving) {
+      // 第四组：移动开火，2 帧循环
+      const frame = Math.floor(walkTime * 12) % 2;
+      row = 3;
+      col = facing === "left" ? frame : 2 + frame;
     } else {
-      row = frame < 2 ? 2 : 3;
-      col = 2 + (frame % 2);
+      // 第三组：站立开火，先枪口火焰再恢复举枪
+      const frame = elapsed < 0.13 ? 1 : 0;
+      row = 2;
+      col = facing === "left" ? frame : 2 + frame;
     }
   } else if (playerMoving) {
     const frame = Math.floor(walkTime * 10) % 6;
@@ -330,8 +331,13 @@ function frame(now) {
         break;
       }
     }
+    if (firingNow && fireTimer <= 0) {
+      fireTimer = FIRE_ANIM_TIME;
+    }
+    if (fireTimer > 0) {
+      fireTimer = Math.max(0, fireTimer - dt);
+    }
     if (firingNow) {
-      fireTimer = Math.max(fireTimer, FIRE_ANIM_TIME);
       const e = toArr(mb.enemy_data());
       let bestSq = 250 * 250;
       let aimX = null;
@@ -347,8 +353,6 @@ function frame(now) {
       if (aimX !== null) {
         facing = aimX < 0 ? "left" : "right";
       }
-    } else if (fireTimer > 0) {
-      fireTimer = Math.max(0, fireTimer - dt);
     }
   }
 
