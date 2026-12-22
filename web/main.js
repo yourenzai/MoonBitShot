@@ -238,12 +238,12 @@ function drawPlayerSprite(x, y) {
     const col = Math.floor(walkTime * 10) % 3;
     return drawPlayerSheetFrame(x, y, PLAYER_WALK_FRAMES[row * 3 + col]);
   }
-  // 原地待机：面向左 / 右时使用对应方向的持枪待机帧
+  // 原地待机：面向左 / 右时使用不带武器的站立帧
   if (facing === "left") {
-    return drawPlayerSheetFrame(x, y, PLAYER_SHOOT_STAND[0]);
+    return drawPlayerSheetFrame(x, y, PLAYER_WALK_FRAMES[1]);
   }
   if (facing === "right") {
-    return drawPlayerSheetFrame(x, y, PLAYER_SHOOT_STAND[2]);
+    return drawPlayerSheetFrame(x, y, PLAYER_WALK_FRAMES[4]);
   }
   // 正面待机：使用独立的正面站立图，不需要等待其他精灵图
   if (playerIdle.complete && playerIdle.naturalWidth > 0) {
