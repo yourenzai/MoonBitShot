@@ -42,7 +42,7 @@ let playerMoving = false;
 // ---------- 史莱姆精灵图 ----------
 const slimeSheet = new Image();
 slimeSheet.src = "assets/slime-sheet.png";
-// 6 帧移动动画：每帧 [sx, sy, sw, sh]
+// 上排 3 帧向左移动，下排 3 帧向右移动；每帧 [sx, sy, sw, sh]
 const SLIME_FRAMES = [
   [180, 227, 320, 280],
   [615, 227, 320, 280],
@@ -267,8 +267,8 @@ function drawEnemies(data, elapsed, playerX) {
     if (kind === 0 || kind === 1) {
       if (slimeSheet.complete && slimeSheet.naturalWidth > 0) {
         const scale = kind === 1 ? 3 : 1;
-        // 上排 3 帧向右移动，下排 3 帧向左移动
-        const rowBase = x <= playerX ? 0 : 3;
+        // 上排 3 帧向左移动，下排 3 帧向右移动
+        const rowBase = x > playerX ? 0 : 3;
         const frameInRow = (Math.floor(elapsed * 10) + i / 4) % 3;
         const frameIdx = rowBase + frameInRow;
         const [sx, sy, sw, sh] = SLIME_FRAMES[frameIdx];
