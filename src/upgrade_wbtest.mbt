@@ -1,0 +1,80 @@
+///|
+test "upgrade card caps and exclusions" {
+  let g = Game::new()
+  g.player.attack_level = 3
+  g.player.haste_level = 3
+  g.player.heal_on_kill = true
+  g.player.triple_shot = true
+  g.player.scatter_shot = true
+  g.roll_choices()
+  assert_eq(g.choices.length(), 0)
+  assert_false(g.is_level_up)
+  // reset and verify maxed attack/haste are excluded even when other cards remain
+  let g2 = Game::new()
+  g2.player.attack_level = 3
+  g2.player.haste_level = 3
+  g2.roll_choices()
+  assert_eq(g2.choices.length(), 1)
+  assert_true(g2.choices[0] is HpUp)
+  // owned heal-on-kill card must not appear again
+  let g3 = Game::new()
+  g3.player.heal_on_kill = true
+  g3.roll_choices()
+  let mut has_heal = false
+  for i = 0; i < g3.choices.length(); i = i + 1 {
+    if g3.choices[i] is HpUp {
+      has_heal = true
+    }
+  }
+  assert_false(has_heal)
+}
+
+///|
+test "upgrade apply levels" {
+  let p = Player::new(0.0, 0.0)
+  Upgrade::AttackUp.apply(p)
+  assert_eq(p.damage, 15.0)
+  Upgrade::AttackUp.apply(p)
+  assert_eq(p.damage, 20.0)
+  Upgrade::AttackUp.apply(p)
+  assert_eq(p.damage, 25.0)
+  Upgrade::AttackUp.apply(p)
+  assert_eq(p.damage, 25.0)
+  assert_eq(p.attack_level, 3)
+  Upgrade::HasteUp.apply(p)
+  assert_eq(p.haste_level, 1)
+  assert_true((p.interval - 0.85).abs() < 0.000001)
+  Upgrade::TripleShot.apply(p)
+  assert_true(p.triple_shot)
+  Upgrade::ScatterShot.apply(p)
+  assert_true(p.scatter_shot)
+  assert_false(p.triple_shot)
+  assert_eq(Upgrade::HpUp.name(p), "击杀回血：2% 概率回复 1 HP")
+  assert_eq(Upgrade::ScatterShot.name(p), "散弹：五发扇形")
+}
+
+///|
+test "heal on kill triggers only after acquired" {
+  let g = Game::new()
+  g.player.hp = 5.0
+  g.player.heal_on_kill = true
+  // find a seed where the next rng roll is under 2% and verify heal
+  let mut healed = false
+  for seed = 1; seed < 1000; seed = seed + 1 {
+    g.player.hp = 5.0
+    g.player.heal_on_kill = true
+    g.rng = Rng::new(seed)
+    g.enemies.clear()
+    g.bullets.clear()
+    g.orbs.clear()
+    let e = Enemy::new(g.player.x + 1.0, g.player.y, 20.0, 65.0)
+    g.enemies.push(e)
+    g.bullets.push(Projectile::new(g.player.x, g.player.y, 0.0, 0.0, 20.0))
+    g.update_bullets(0.0)
+    if g.player.hp == 6.0 {
+      healed = true
+      break
+    }
+  }
+  assert_true(healed)
+}

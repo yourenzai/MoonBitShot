@@ -218,7 +218,9 @@ fn Game::roll_choices(self : Game) -> Unit {
   if self.player.attack_level < 3 {
     base.push(Upgrade::AttackUp)
   }
-  base.push(Upgrade::HpUp)
+  if !self.player.heal_on_kill {
+    base.push(Upgrade::HpUp)
+  }
   if self.player.haste_level < 3 {
     base.push(Upgrade::HasteUp)
   }
@@ -247,6 +249,10 @@ fn Game::roll_choices(self : Game) -> Unit {
   while self.choices.length() < 3 && k < base.length() {
     self.choices.push(base[k])
     k = k + 1
+  }
+  if self.choices.length() == 0 {
+    self.is_level_up = false
+    return
   }
   let mut i = self.choices.length() - 1
   while i > 0 {

@@ -49,18 +49,12 @@ fn Game::update_weapon(self : Game, dt : Double) -> Unit {
     let vx = ux * speed
     let vy = uy * speed
     let gap = 24.0
-    self.bullets.push(
-      Projectile::new(
-        p.x - ux * gap * 2.0,
-        p.y - uy * gap * 2.0,
-        vx,
-        vy,
-        p.damage,
-      ),
-    )
-    self.bullets.push(
-      Projectile::new(p.x - ux * gap, p.y - uy * gap, vx, vy, p.damage),
-    )
+    let x1 = clamp_spawn(p.x - ux * gap * 2.0, field_w)
+    let y1 = clamp_spawn(p.y - uy * gap * 2.0, field_h)
+    let x2 = clamp_spawn(p.x - ux * gap, field_w)
+    let y2 = clamp_spawn(p.y - uy * gap, field_h)
+    self.bullets.push(Projectile::new(x1, y1, vx, vy, p.damage))
+    self.bullets.push(Projectile::new(x2, y2, vx, vy, p.damage))
     self.bullets.push(Projectile::new(p.x, p.y, vx, vy, p.damage))
   } else {
     self.bullets.push(
@@ -68,4 +62,16 @@ fn Game::update_weapon(self : Game, dt : Double) -> Unit {
     )
   }
   p.cooldown = p.interval
+}
+
+///|
+/// 把三连发中位于玩家身后的子弹限制在地图内，避免在边缘生成后立即出界消失。
+fn clamp_spawn(value : Double, limit : Double) -> Double {
+  if value < 4.0 {
+    4.0
+  } else if value > limit - 4.0 {
+    limit - 4.0
+  } else {
+    value
+  }
 }
