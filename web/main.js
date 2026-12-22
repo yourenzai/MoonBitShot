@@ -222,16 +222,14 @@ function drawPlayerSheetFrame(x, y, rect) {
 
 function drawPlayerSprite(x, y) {
   if (fireTimer > 0) {
-    const elapsed = FIRE_ANIM_TIME - fireTimer;
     if (playerMoving) {
       // 第四组：移动开火，2 帧循环
       const frame = Math.floor(walkTime * 12) % 2;
       const col = facing === "left" ? frame : 2 + frame;
       return drawPlayerSheetFrame(x, y, PLAYER_SHOOT_MOVE[col]);
     }
-    // 第三组：站立开火，先枪口火焰再恢复举枪
-    const frame = elapsed < 0.13 ? 1 : 0;
-    const col = facing === "left" ? frame : 2 + frame;
+    // 第三组：站立开火，固定显示枪口火焰帧
+    const col = facing === "left" ? 1 : 3;
     return drawPlayerSheetFrame(x, y, PLAYER_SHOOT_STAND[col]);
   }
   if (playerMoving) {

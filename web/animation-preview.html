@@ -138,10 +138,10 @@
       drawSlime(p.cx, p.cy, slimeFrame);
 
       p = panel(5, "玩家站立开火 · 左");
-      drawPlayerFrame(p.cx, p.cy, PLAYER_SHOOT_STAND[fireFrame === 0 ? 1 : 0]);
+      drawPlayerFrame(p.cx, p.cy, PLAYER_SHOOT_STAND[1]);
 
       p = panel(6, "玩家站立开火 · 右");
-      drawPlayerFrame(p.cx, p.cy, PLAYER_SHOOT_STAND[fireFrame === 0 ? 3 : 2]);
+      drawPlayerFrame(p.cx, p.cy, PLAYER_SHOOT_STAND[3]);
 
       p = panel(7, "玩家移动开火 · 左");
       drawPlayerFrame(p.cx, p.cy, PLAYER_SHOOT_MOVE[fireFrame]);
