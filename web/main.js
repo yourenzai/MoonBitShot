@@ -322,7 +322,14 @@ function drawEnemies(data, elapsed, playerX) {
 
 function drawBullets(data) {
   for (let i = 0; i < data.length; i += 2) {
-    circle(data[i], data[i + 1], 4, "#ffd166");
+    const x = data[i];
+    const y = data[i + 1];
+    ctx.save();
+    ctx.shadowColor = "#ffd166";
+    ctx.shadowBlur = 14;
+    circle(x, y, 4, "#ffd166");
+    ctx.restore();
+    circle(x, y, 2, "#fff3b0");
   }
 }
 
@@ -333,8 +340,16 @@ function drawOrbs(data) {
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(Math.PI / 4);
+    ctx.shadowColor = "#4aa3ff";
+    ctx.shadowBlur = 14;
     ctx.fillStyle = "#4aa3ff";
     ctx.fillRect(-4, -4, 8, 8);
+    ctx.restore();
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(Math.PI / 4);
+    ctx.fillStyle = "#d6f0ff";
+    ctx.fillRect(-2, -2, 4, 4);
     ctx.restore();
   }
 }
