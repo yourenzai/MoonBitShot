@@ -27,6 +27,8 @@ let seed = 1;
 // ---------- 玩家精灵图 ----------
 const playerSheet = new Image();
 playerSheet.src = "assets/player-sheet.png";
+const playerIdle = new Image();
+playerIdle.src = "assets/player-idle.png";
 const SHEET_ROWS = 4;
 const WALK_COLS = 3;
 const SHOOT_COLS = 4;
@@ -36,6 +38,20 @@ let facing = "right";
 let walkTime = 0;
 let fireTimer = 0;
 let playerMoving = false;
+
+// ---------- 史莱姆精灵图 ----------
+const slimeSheet = new Image();
+slimeSheet.src = "assets/slime-sheet.png";
+// 6 帧移动动画：每帧 [sx, sy, sw, sh]
+const SLIME_FRAMES = [
+  [180, 227, 320, 280],
+  [615, 227, 320, 280],
+  [1068, 227, 320, 280],
+  [180, 672, 320, 280],
+  [633, 672, 320, 280],
+  [1068, 672, 320, 280],
+];
+const SLIME_SPRITE_H = 30;
 
 // ---------- 键盘 ----------
 const keys = new Set();
@@ -195,6 +211,12 @@ function drawPlayerSprite(x, y) {
     row = frame < 3 ? 0 : 1;
     col = frame % 3;
     cols = WALK_COLS;
+  } else if (playerIdle.complete && playerIdle.naturalWidth > 0) {
+    // 原地站立：使用独立的正面站立图
+    const dh = PLAYER_SPRITE_H;
+    const dw = (dh * playerIdle.naturalWidth) / playerIdle.naturalHeight;
+    ctx.drawImage(playerIdle, x - dw / 2, y - dh / 2, dw, dh);
+    return true;
   }
   const sw = playerSheet.naturalWidth / cols;
   const sh = playerSheet.naturalHeight / SHEET_ROWS;
@@ -236,18 +258,31 @@ function drawPlayer(p) {
   ctx.fillRect(x - w / 2, barY, (w * hp) / maxHp, 4);
 }
 
-function drawEnemies(data) {
+function drawEnemies(data, elapsed) {
   for (let i = 0; i < data.length; i += 4) {
     const x = data[i];
     const y = data[i + 1];
     const r = data[i + 2];
     const kind = data[i + 3];
-    if (kind === 1) {
-      // 大史莱姆：红色正方形，带两只眼睛
-      ctx.fillStyle = "#e5484d";
-      ctx.fillRect(x - r, y - r, r * 2, r * 2);
-      circle(x - r / 3, y - r / 4, r / 6, "#2b0d0f");
-      circle(x + r / 3, y - r / 4, r / 6, "#2b0d0f");
+    if (kind === 0 || kind === 1) {
+      if (slimeSheet.complete && slimeSheet.naturalWidth > 0) {
+        const scale = kind === 1 ? 3 : 1;
+        const frameIdx = (Math.floor(elapsed * 8) + i / 4) % SLIME_FRAMES.length;
+        const [sx, sy, sw, sh] = SLIME_FRAMES[frameIdx];
+        const dh = SLIME_SPRITE_H * scale;
+        const dw = (dh * sw) / sh;
+        ctx.drawImage(slimeSheet, sx, sy, sw, sh, x - dw / 2, y - dh / 2, dw, dh);
+      } else if (kind === 1) {
+        // 图片加载完成前的兜底：大史莱姆红色正方形
+        ctx.fillStyle = "#e5484d";
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
+        circle(x - r / 3, y - r / 4, r / 6, "#2b0d0f");
+        circle(x + r / 3, y - r / 4, r / 6, "#2b0d0f");
+      } else {
+        circle(x, y, r, "#e5484d");
+        circle(x - 4, y - 3, 2, "#2b0d0f");
+        circle(x + 4, y - 3, 2, "#2b0d0f");
+      }
     } else if (kind === 2) {
       // 哥布林：绿色三角形，带两只眼睛
       ctx.beginPath();
@@ -356,11 +391,12 @@ function frame(now) {
     }
   }
 
+  const playerState = toArr(mb.player_state());
   drawField();
   drawOrbs(toArr(mb.orb_data()));
-  drawEnemies(toArr(mb.enemy_data()));
+  drawEnemies(toArr(mb.enemy_data()), playerState[7]);
   drawBullets(toArr(mb.bullet_data()));
-  drawPlayer(toArr(mb.player_state()));
+  drawPlayer(playerState);
   updateHud();
 
   requestAnimationFrame(frame);
