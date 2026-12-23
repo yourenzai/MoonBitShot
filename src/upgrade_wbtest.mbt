@@ -78,3 +78,26 @@ test "heal on kill triggers only after acquired" {
   }
   assert_true(healed)
 }
+
+///|
+test "triple shot fires sequentially from the player" {
+  let g = Game::new()
+  g.player.triple_shot = true
+  g.player.cooldown = 0.0
+  g.enemies.push(Enemy::new(g.player.x + 100.0, g.player.y, 20.0, 0.0))
+  g.update_weapon(0.0)
+  assert_eq(g.bullets.length(), 1)
+  assert_eq(g.pending_bullets.length(), 2)
+  assert_eq(g.bullets[0].x, g.player.x)
+  assert_eq(g.bullets[0].y, g.player.y)
+  g.update_pending_bullets(0.2)
+  assert_eq(g.bullets.length(), 2)
+  assert_eq(g.pending_bullets.length(), 1)
+  assert_eq(g.bullets[1].x, g.player.x)
+  assert_eq(g.bullets[1].y, g.player.y)
+  g.update_pending_bullets(0.2)
+  assert_eq(g.bullets.length(), 3)
+  assert_eq(g.pending_bullets.length(), 0)
+  assert_eq(g.bullets[2].x, g.player.x)
+  assert_eq(g.bullets[2].y, g.player.y)
+}

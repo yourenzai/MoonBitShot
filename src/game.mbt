@@ -11,6 +11,7 @@ priv struct Game {
   mut player : Player
   enemies : Array[Enemy]
   bullets : Array[Projectile]
+  pending_bullets : Array[PendingBullet]
   orbs : Array[Orb]
   mut rng : Rng
   mut elapsed : Double
@@ -27,6 +28,7 @@ fn Game::new() -> Game {
     player: Player::new(field_w / 2.0, field_h / 2.0),
     enemies: [],
     bullets: [],
+    pending_bullets: [],
     orbs: [],
     rng: Rng::new(20261210),
     elapsed: 0.0,
@@ -47,6 +49,7 @@ fn Game::reset(self : Game, seed : Int32) -> Unit {
   self.player = Player::new(field_w / 2.0, field_h / 2.0)
   self.enemies.clear()
   self.bullets.clear()
+  self.pending_bullets.clear()
   self.orbs.clear()
   self.rng = Rng::new(seed)
   self.elapsed = 0.0
@@ -77,6 +80,7 @@ fn Game::step(
   self.spawn_enemies(dt)
   self.update_enemies(dt)
   self.update_weapon(dt)
+  self.update_pending_bullets(dt)
   self.update_bullets(dt)
   self.update_orbs(dt)
   if self.player.hp <= 0.0 {
@@ -103,9 +107,9 @@ fn Game::spawn_enemies(self : Game, dt : Double) -> Unit {
   if self.rng.below(5) == 0 {
     self.spawn_enemy_at_edge(BigSlime, hp)
   }
-  // 每次刷怪有 20% 概率额外生成一只哥布林。
+  // 每次刷怪有 20% 概率额外生成一只绿色史莱姆。
   if self.rng.below(5) == 0 {
-    self.spawn_enemy_at_edge(Goblin, hp)
+    self.spawn_enemy_at_edge(GreenSlime, hp)
   }
 }
 
@@ -119,7 +123,7 @@ fn Game::spawn_enemy_at_edge(
   let radius = match kind {
     Slime => 12.0
     BigSlime => 12.0 * 3.0
-    Goblin => 12.0
+    GreenSlime => 12.0
   }
   let angle = self.rng.range(0.0, 6.283185307)
   let dist = 480.0
@@ -141,7 +145,7 @@ fn Game::spawn_enemy_at_edge(
   match kind {
     Slime => self.enemies.push(Enemy::new(x, y, hp, slime_speed))
     BigSlime => self.enemies.push(Enemy::new_big(x, y, hp))
-    Goblin => self.enemies.push(Enemy::new_goblin(x, y, hp))
+    GreenSlime => self.enemies.push(Enemy::new_green_slime(x, y, hp))
   }
 }
 

@@ -302,7 +302,7 @@ function drawEnemies(data, elapsed, playerX) {
         circle(x + 4, y - 3, 2, "#2b0d0f");
       }
     } else if (kind === 2) {
-      // 哥布林：绿色三角形，带两只眼睛
+      // 绿色史莱姆：绿色三角形，带两只眼睛
       ctx.beginPath();
       ctx.moveTo(x, y - r);
       ctx.lineTo(x - r * 0.9, y + r * 0.8);

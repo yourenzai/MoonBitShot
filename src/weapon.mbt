@@ -1,6 +1,6 @@
 ///|
 /// 自动攻击：找范围内最近的敌人，朝它发射子弹。
-/// 获得三连发后每次攻击沿直线发射三颗子弹；
+/// 获得三连发后三颗子弹从玩家身体依次射出、沿直线排列；
 /// 获得散弹后每次攻击发射五颗扇形子弹，攻击间隔不变。
 fn Game::update_weapon(self : Game, dt : Double) -> Unit {
   let p = self.player
@@ -30,7 +30,7 @@ fn Game::update_weapon(self : Game, dt : Double) -> Unit {
   if len < 0.0001 {
     return
   }
-  let speed = 420.0 * 0.8
+  let speed = 200.0
   if p.scatter_shot {
     let ux = dx / len
     let uy = dy / len
@@ -48,14 +48,13 @@ fn Game::update_weapon(self : Game, dt : Double) -> Unit {
     let uy = dy / len
     let vx = ux * speed
     let vy = uy * speed
-    let gap = 24.0
-    let x1 = clamp_spawn(p.x - ux * gap * 2.0, field_w)
-    let y1 = clamp_spawn(p.y - uy * gap * 2.0, field_h)
-    let x2 = clamp_spawn(p.x - ux * gap, field_w)
-    let y2 = clamp_spawn(p.y - uy * gap, field_h)
-    self.bullets.push(Projectile::new(x1, y1, vx, vy, p.damage))
-    self.bullets.push(Projectile::new(x2, y2, vx, vy, p.damage))
+    let gap = 40.0
+    // 三颗都从玩家身体中心射出；后两颗按“间距 / 弹速”的延迟依次生成，
+    // 这样它们在同一条直线上保持 40 像素间隔，又不会从玩家身后冒出来。
+    let delay = gap / speed
     self.bullets.push(Projectile::new(p.x, p.y, vx, vy, p.damage))
+    self.pending_bullets.push({ delay, vx, vy, damage: p.damage, })
+    self.pending_bullets.push({ delay: delay * 2.0, vx, vy, damage: p.damage, })
   } else {
     self.bullets.push(
       Projectile::new(p.x, p.y, dx / len * speed, dy / len * speed, p.damage),
@@ -65,13 +64,25 @@ fn Game::update_weapon(self : Game, dt : Double) -> Unit {
 }
 
 ///|
-/// 把三连发中位于玩家身后的子弹限制在地图内，避免在边缘生成后立即出界消失。
-fn clamp_spawn(value : Double, limit : Double) -> Double {
-  if value < 4.0 {
-    4.0
-  } else if value > limit - 4.0 {
-    limit - 4.0
-  } else {
-    value
+/// 三连发中尚未射出的后续子弹。延迟结束后从玩家当前位置生成。
+priv struct PendingBullet {
+  mut delay : Double
+  vx : Double
+  vy : Double
+  damage : Double
+}
+
+///|
+fn Game::update_pending_bullets(self : Game, dt : Double) -> Unit {
+  let p = self.player
+  let mut i = self.pending_bullets.length() - 1
+  while i >= 0 {
+    let b = self.pending_bullets[i]
+    b.delay = b.delay - dt
+    if b.delay <= 0.0 {
+      self.bullets.push(Projectile::new(p.x, p.y, b.vx, b.vy, b.damage))
+      ignore(self.pending_bullets.remove(i))
+    }
+    i = i - 1
   }
 }

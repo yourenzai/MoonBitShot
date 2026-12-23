@@ -1,0 +1,364 @@
+///|
+fn approx_eq(a : Double, b : Double, eps : Double) -> Bool {
+  (a - b).abs() <= eps
+}
+
+///|
+test "player initial stats, damage, invulnerability and heal" {
+  let p = Player::new(100.0, 120.0)
+  assert_eq(p.x, 100.0)
+  assert_eq(p.y, 120.0)
+  assert_eq(p.hp, 10.0)
+  assert_eq(p.max_hp, 10.0)
+  assert_eq(p.invuln, 0.0)
+  assert_eq(p.radius, 12.0)
+  assert_eq(p.speed, 180.0)
+  // 第一次受伤生效并进入无敌帧
+  p.take_damage(1.0)
+  assert_eq(p.hp, 9.0)
+  assert_eq(p.invuln, 0.6)
+  // 无敌帧期间再次受伤无效
+  p.take_damage(5.0)
+  assert_eq(p.hp, 9.0)
+  // 无敌帧衰减到一半仍免伤
+  p.update(0.3, false, false, false, false)
+  assert_true(p.invuln > 0.0)
+  p.take_damage(5.0)
+  assert_eq(p.hp, 9.0)
+  // 无敌帧结束后恢复受伤
+  p.update(0.3, false, false, false, false)
+  assert_true(p.invuln <= 0.000000001)
+  p.take_damage(2.0)
+  assert_eq(p.hp, 7.0)
+  // 回血不超过最大生命
+  p.hp = 3.0
+  p.heal(4.0)
+  assert_eq(p.hp, 7.0)
+  p.heal(10.0)
+  assert_eq(p.hp, 10.0)
+  // 血量最低为 0
+  p.invuln = 0.0
+  p.take_damage(99.0)
+  assert_eq(p.hp, 0.0)
+}
+
+///|
+test "player movement normalization and map bounds" {
+  let p = Player::new(field_w / 2.0, field_h / 2.0)
+  let start_x = p.x
+  let start_y = p.y
+  // 右下斜向移动 1 秒：总位移应为 180，而不是两轴各 180
+  p.update(1.0, false, true, false, true)
+  let dx = p.x - start_x
+  let dy = p.y - start_y
+  assert_true(approx_eq(dx, 127.27922061357856, 0.000001))
+  assert_true(approx_eq(dy, 127.27922061357856, 0.000001))
+  assert_true(approx_eq((dx * dx + dy * dy).sqrt(), 180.0, 0.000001))
+  // 左上边界夹回半径内
+  let p2 = Player::new(5.0, 5.0)
+  p2.update(0.0, false, false, false, false)
+  assert_eq(p2.x, 12.0)
+  assert_eq(p2.y, 12.0)
+  // 右下边界夹回地图内
+  let p3 = Player::new(field_w - 5.0, field_h - 5.0)
+  p3.update(0.0, false, false, false, false)
+  assert_eq(p3.x, field_w - 12.0)
+  assert_eq(p3.y, field_h - 12.0)
+  // 向右移动撞墙后停在边界
+  let p4 = Player::new(field_w - 20.0, 100.0)
+  p4.update(1.0, false, false, false, true)
+  assert_eq(p4.x, field_w - 12.0)
+}
+
+///|
+test "experience gain and doubled level requirement" {
+  let p = Player::new(0.0, 0.0)
+  assert_eq(p.level, 1)
+  assert_eq(p.exp, 0)
+  assert_eq(p.exp_need, 20)
+  assert_false(p.gain_exp(19))
+  assert_eq(p.exp, 19)
+  assert_eq(p.level, 1)
+  assert_true(p.gain_exp(1))
+  assert_eq(p.level, 2)
+  assert_eq(p.exp, 0)
+  assert_eq(p.exp_need, 40)
+  assert_false(p.gain_exp(39))
+  assert_true(p.gain_exp(1))
+  assert_eq(p.level, 3)
+  assert_eq(p.exp_need, 80)
+  assert_true(p.gain_exp(80))
+  assert_eq(p.level, 4)
+  assert_eq(p.exp_need, 160)
+  // 溢出经验保留，需求继续翻倍
+  assert_true(p.gain_exp(170))
+  assert_eq(p.level, 5)
+  assert_eq(p.exp, 10)
+  assert_eq(p.exp_need, 320)
+}
+
+///|
+test "orb pickup grants exp and opens level up choices" {
+  let g = Game::new()
+  g.orbs.push(Orb::new(g.player.x, g.player.y, 20))
+  g.update_orbs(0.0)
+  assert_eq(g.orbs.length(), 0)
+  assert_eq(g.player.level, 2)
+  assert_eq(g.player.exp, 0)
+  assert_eq(g.player.exp_need, 40)
+  assert_true(g.is_level_up)
+  assert_eq(g.choices.length(), 3)
+}
+
+///|
+test "attack and haste upgrades cap at level 3" {
+  let p = Player::new(0.0, 0.0)
+  assert_eq(p.attack_level, 0)
+  assert_eq(p.haste_level, 0)
+  for i = 0; i < 5; i = i + 1 {
+    Upgrade::AttackUp.apply(p)
+  }
+  assert_eq(p.attack_level, 3)
+  assert_eq(p.damage, 25.0)
+  for i = 0; i < 5; i = i + 1 {
+    Upgrade::HasteUp.apply(p)
+  }
+  assert_eq(p.haste_level, 3)
+  assert_true(approx_eq(p.interval, 0.85 * 0.85 * 0.85, 0.000000001))
+}
+
+///|
+test "heal on kill requires skill and caps at max hp" {
+  let g = Game::new()
+  // 未学习技能：即使随机数落在 2% 以内也不回血
+  g.player.hp = 5.0
+  g.player.heal_on_kill = false
+  g.rng = Rng::new(72)
+  g.enemies.push(Enemy::new(g.player.x + 1.0, g.player.y, 10.0, 0.0))
+  g.bullets.push(Projectile::new(g.player.x, g.player.y, 0.0, 0.0, 10.0))
+  g.update_bullets(0.0)
+  assert_eq(g.kills, 1)
+  assert_eq(g.player.hp, 5.0)
+  // 学习技能且随机数命中 2%：回复 1 点
+  g.player.hp = 5.0
+  g.player.heal_on_kill = true
+  g.enemies.clear()
+  g.bullets.clear()
+  g.rng = Rng::new(72)
+  g.enemies.push(Enemy::new(g.player.x + 1.0, g.player.y, 10.0, 0.0))
+  g.bullets.push(Projectile::new(g.player.x, g.player.y, 0.0, 0.0, 10.0))
+  g.update_bullets(0.0)
+  assert_eq(g.player.hp, 6.0)
+  // 回血不会超过最大生命
+  g.player.hp = 10.0
+  g.enemies.clear()
+  g.bullets.clear()
+  g.rng = Rng::new(72)
+  g.enemies.push(Enemy::new(g.player.x + 1.0, g.player.y, 10.0, 0.0))
+  g.bullets.push(Projectile::new(g.player.x, g.player.y, 0.0, 0.0, 10.0))
+  g.update_bullets(0.0)
+  assert_eq(g.player.hp, 10.0)
+}
+
+///|
+test "triple shot and scatter shot flags" {
+  let p = Player::new(0.0, 0.0)
+  assert_false(p.triple_shot)
+  assert_false(p.scatter_shot)
+  assert_false(p.heal_on_kill)
+  Upgrade::TripleShot.apply(p)
+  assert_true(p.triple_shot)
+  assert_false(p.scatter_shot)
+  Upgrade::ScatterShot.apply(p)
+  assert_true(p.scatter_shot)
+  assert_false(p.triple_shot)
+  Upgrade::HpUp.apply(p)
+  assert_true(p.heal_on_kill)
+  assert_eq(Upgrade::from_int(3).name(p), "三连发")
+  assert_eq(Upgrade::from_int(4).name(p), "散弹：五发扇形")
+}
+
+///|
+test "scatter shot fires five fan bullets" {
+  let g = Game::new()
+  g.player.scatter_shot = true
+  g.player.cooldown = 0.0
+  g.enemies.push(Enemy::new(g.player.x + 100.0, g.player.y, 20.0, 0.0))
+  g.update_weapon(0.0)
+  assert_eq(g.bullets.length(), 5)
+  assert_eq(g.pending_bullets.length(), 0)
+  for i = 0; i < 5; i = i + 1 {
+    let b = g.bullets[i]
+    assert_eq(b.damage, g.player.damage)
+    assert_true(approx_eq((b.vx * b.vx + b.vy * b.vy).sqrt(), 200.0, 0.000001))
+  }
+  // 中间一颗直射，外侧按扇形展开
+  assert_true(approx_eq(g.bullets[2].vy, 0.0, 0.000000001))
+  assert_true(g.bullets[0].vy < g.bullets[1].vy)
+  assert_true(g.bullets[1].vy < g.bullets[2].vy)
+  assert_true(g.bullets[2].vy < g.bullets[3].vy)
+  assert_true(g.bullets[3].vy < g.bullets[4].vy)
+  assert_eq(g.player.cooldown, g.player.interval)
+}
+
+///|
+test "enemy stats for slime, big slime and green slime" {
+  let slime = Enemy::new(0.0, 0.0, 20.0, slime_speed)
+  assert_eq(slime_speed, 52.0)
+  assert_eq(slime.hp, 20.0)
+  assert_eq(slime.speed, 52.0)
+  assert_eq(slime.damage, 1.0)
+  assert_eq(slime.exp_value, 5)
+  assert_eq(slime.radius, 12.0)
+  assert_eq(slime.kind_id(), 0)
+  let big = Enemy::new_big(0.0, 0.0, 20.0)
+  assert_eq(big.hp, 40.0)
+  assert_eq(big.speed, 26.0)
+  assert_eq(big.damage, 2.0)
+  assert_eq(big.exp_value, 10)
+  assert_eq(big.radius, 36.0)
+  assert_eq(big.kind_id(), 1)
+  let green_slime = Enemy::new_green_slime(0.0, 0.0, 20.0)
+  assert_eq(green_slime.hp, 10.0)
+  assert_eq(green_slime.speed, 104.0)
+  assert_eq(green_slime.damage, 1.0)
+  assert_eq(green_slime.exp_value, 5)
+  assert_eq(green_slime.radius, 12.0)
+  assert_eq(green_slime.kind_id(), 2)
+  // 受击扣血，血量归零才判定死亡
+  assert_false(slime.take_damage(19.0))
+  assert_eq(slime.hp, 1.0)
+  assert_true(slime.take_damage(1.0))
+  assert_eq(slime.hp, 0.0)
+}
+
+///|
+test "enemy chases player and deals touch damage with cooldown" {
+  let p = Player::new(100.0, 100.0)
+  let e = Enemy::new(200.0, 100.0, 20.0, 50.0)
+  e.update(1.0, p)
+  assert_true(approx_eq(e.x, 150.0, 0.000001))
+  assert_eq(e.y, 100.0)
+  assert_eq(p.hp, 10.0)
+  // 接触后造成伤害并进入 0.8 秒接触冷却
+  let e2 = Enemy::new(120.0, 100.0, 20.0, 50.0)
+  e2.update(0.1, p)
+  assert_eq(p.hp, 9.0)
+  assert_eq(p.invuln, 0.6)
+  assert_true(approx_eq(e2.touch_cooldown, 0.8, 0.000000001))
+  // 即使玩家无敌帧结束，接触冷却期间也不受伤
+  p.invuln = 0.0
+  e2.update(0.1, p)
+  assert_eq(p.hp, 9.0)
+  // 冷却结束后再次受伤
+  e2.touch_cooldown = 0.0
+  e2.update(0.1, p)
+  assert_eq(p.hp, 8.0)
+  // 大史莱姆接触伤害为 2
+  let p2 = Player::new(100.0, 100.0)
+  let big = Enemy::new_big(130.0, 100.0, 20.0)
+  big.update(0.1, p2)
+  assert_eq(p2.hp, 8.0)
+}
+
+///|
+test "circle collision hits" {
+  assert_true(hits(0.0, 0.0, 4.0, 8.0, 0.0, 4.0))
+  assert_false(hits(0.0, 0.0, 4.0, 8.01, 0.0, 4.0))
+  assert_true(hits(0.0, 0.0, 4.0, 0.0, 0.0, 4.0))
+  assert_true(hits(0.0, 0.0, 5.0, 3.0, 4.0, 2.0))
+  assert_false(hits(0.0, 0.0, 2.0, 3.0, 4.0, 2.0))
+  assert_true(hits(1.0, 2.0, 3.0, 4.0, 7.0, 3.0))
+  assert_false(hits(1.0, 2.0, 3.0, 4.0, 8.0, 3.0))
+}
+
+///|
+test "game over freezes game step" {
+  let g = Game::new()
+  g.spawn_timer = 999.0
+  g.player.hp = 0.0
+  g.step(0.016, false, false, false, false)
+  assert_true(g.is_game_over)
+  let elapsed = g.elapsed
+  let px = g.player.x
+  g.step(1.0, false, false, false, true)
+  assert_eq(g.elapsed, elapsed)
+  assert_eq(g.player.x, px)
+  assert_true(approx_eq(elapsed, 0.016, 0.000000001))
+}
+
+///|
+test "level up pause freezes game step and choose resumes" {
+  let g = Game::new()
+  g.spawn_timer = 999.0
+  // 拾取经验触发升级三选一
+  g.orbs.push(Orb::new(g.player.x, g.player.y, 20))
+  g.update_orbs(0.0)
+  assert_true(g.is_level_up)
+  let center_x = g.player.x
+  g.step(0.05, false, false, false, true)
+  assert_eq(g.elapsed, 0.0)
+  assert_eq(g.player.x, center_x)
+  // 选择后暂停解除，逻辑继续推进
+  g.choose(0)
+  assert_false(g.is_level_up)
+  g.step(0.05, false, false, false, true)
+  assert_true(approx_eq(g.elapsed, 0.05, 0.000000001))
+  assert_true(g.player.x > center_x)
+}
+
+///|
+test "game reset restores initial state" {
+  let g = Game::new()
+  g.player.hp = 3.0
+  g.player.invuln = 0.4
+  g.player.damage = 25.0
+  g.player.interval = 0.6
+  g.player.cooldown = 0.2
+  g.player.level = 5
+  g.player.exp = 10
+  g.player.exp_need = 160
+  g.player.triple_shot = true
+  g.player.scatter_shot = true
+  g.player.heal_on_kill = true
+  g.player.attack_level = 3
+  g.player.haste_level = 2
+  g.enemies.push(Enemy::new(0.0, 0.0, 20.0, 52.0))
+  g.bullets.push(Projectile::new(0.0, 0.0, 1.0, 0.0, 10.0))
+  g.pending_bullets.push({ delay: 0.1, vx: 1.0, vy: 0.0, damage: 10.0, })
+  g.orbs.push(Orb::new(0.0, 0.0, 5))
+  g.choices.push(Upgrade::AttackUp)
+  g.elapsed = 30.0
+  g.kills = 9
+  g.spawn_timer = 0.5
+  g.is_level_up = true
+  g.is_game_over = true
+  g.reset(12345)
+  assert_eq(g.player.x, field_w / 2.0)
+  assert_eq(g.player.y, field_h / 2.0)
+  assert_eq(g.player.hp, 10.0)
+  assert_eq(g.player.max_hp, 10.0)
+  assert_eq(g.player.invuln, 0.0)
+  assert_eq(g.player.damage, 10.0)
+  assert_eq(g.player.interval, 1.0)
+  assert_eq(g.player.cooldown, 1.0)
+  assert_eq(g.player.level, 1)
+  assert_eq(g.player.exp, 0)
+  assert_eq(g.player.exp_need, 20)
+  assert_eq(g.player.attack_level, 0)
+  assert_eq(g.player.haste_level, 0)
+  assert_false(g.player.triple_shot)
+  assert_false(g.player.scatter_shot)
+  assert_false(g.player.heal_on_kill)
+  assert_eq(g.enemies.length(), 0)
+  assert_eq(g.bullets.length(), 0)
+  assert_eq(g.pending_bullets.length(), 0)
+  assert_eq(g.orbs.length(), 0)
+  assert_eq(g.choices.length(), 0)
+  assert_eq(g.elapsed, 0.0)
+  assert_eq(g.kills, 0)
+  assert_eq(g.spawn_timer, 0.0)
+  assert_false(g.is_level_up)
+  assert_false(g.is_game_over)
+  assert_eq(g.rng.next_int(), Rng::new(12345).next_int())
+}
