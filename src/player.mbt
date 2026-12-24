@@ -19,6 +19,10 @@ priv struct Player {
   mut attack_level : Int32
   mut haste_level : Int32
   mut scatter_shot : Bool
+  mut spin_level : Int32
+  mut spin_angle : Double
+  mut damage_protection : Bool
+  mut protection_left : Double
   radius : Double
 }
 
@@ -43,6 +47,10 @@ fn Player::new(x : Double, y : Double) -> Player {
     attack_level: 0,
     haste_level: 0,
     scatter_shot: false,
+    spin_level: 0,
+    spin_angle: 0.0,
+    damage_protection: false,
+    protection_left: 0.0,
     radius: 12.0,
   }
 }
@@ -79,6 +87,12 @@ fn Player::update(
   if self.invuln > 0.0 {
     self.invuln = self.invuln - dt
   }
+  if self.protection_left > 0.0 {
+    self.protection_left = self.protection_left - dt
+    if self.protection_left < 0.0 {
+      self.protection_left = 0.0
+    }
+  }
   self.x = self.x + dx * self.speed * dt
   self.y = self.y + dy * self.speed * dt
   self.clamp_to_map()
@@ -107,6 +121,10 @@ fn Player::take_damage(self : Player, amount : Double) -> Unit {
   if self.invuln > 0.0 {
     return
   }
+  // 伤害保护：技能触发期间完全免疫伤害
+  if self.protection_left > 0.0 {
+    return
+  }
   self.invuln = 0.6
   self.hp = self.hp - amount
   if self.hp < 0.0 {
@@ -133,4 +151,34 @@ fn Player::gain_exp(self : Player, amount : Int32) -> Bool {
     return true
   }
   false
+}
+
+///|
+/// 旋转弹伤害：Lv1 为攻击力的 50%，之后每级提高到 60%、70%。
+fn Player::spin_damage(self : Player) -> Double {
+  if self.spin_level <= 0 {
+    0.0
+  } else {
+    self.damage * (0.5 + 0.1 * (self.spin_level - 1).to_double())
+  }
+}
+
+///|
+/// 旋转弹当前轨道半径：Lv1 基础 36px，每升一级提升 10%。
+fn Player::spin_radius(self : Player) -> Double {
+  if self.spin_level <= 0 {
+    0.0
+  } else {
+    spin_base_radius * (1.0 + 0.1 * (self.spin_level - 1).to_double())
+  }
+}
+
+///|
+/// 旋转弹当前角速度：Lv1 基础 2.5 rad/s，每升一级提升 10%。
+fn Player::spin_omega(self : Player) -> Double {
+  if self.spin_level <= 0 {
+    0.0
+  } else {
+    spin_base_omega * (1.0 + 0.1 * (self.spin_level - 1).to_double())
+  }
 }

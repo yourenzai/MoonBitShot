@@ -65,6 +65,19 @@ pub fn bullet_data() -> Array[Double] {
 }
 
 ///|
+/// 旋转弹位置：未获得技能时返回空数组，否则为 [x, y]。
+#export_name("spin_bullet_data")
+pub fn spin_bullet_data() -> Array[Double] {
+  let out : Array[Double] = []
+  let p = game.player
+  if p.spin_level > 0 {
+    out.push(p.x + @math.cos(p.spin_angle) * p.spin_radius())
+    out.push(p.y + @math.sin(p.spin_angle) * p.spin_radius())
+  }
+  out
+}
+
+///|
 /// ===== 第三阶段：经验球与升级三选一 =====
 #export_name("orb_data")
 pub fn orb_data() -> Array[Double] {
@@ -95,6 +108,8 @@ pub fn upgrade_choices() -> Array[Int32] {
         HasteUp => 2
         TripleShot => 3
         ScatterShot => 4
+        SpinShot => 5
+        DamageProtection => 6
       },
     )
   }
@@ -120,4 +135,11 @@ pub fn upgrade_text(id : Int32) -> String {
 #export_name("is_game_over")
 pub fn is_game_over() -> Bool {
   game.is_game_over
+}
+
+///|
+/// 伤害保护护盾是否正在生效。
+#export_name("is_protected")
+pub fn is_protected() -> Bool {
+  game.player.protection_left > 0.0
 }

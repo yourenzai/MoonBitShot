@@ -251,7 +251,7 @@ function drawPlayerSprite(x, y) {
   return drawPlayerSheetFrame(x, y, PLAYER_WALK_FRAMES[4]);
 }
 
-function drawPlayer(p) {
+function drawPlayer(p, protectedNow) {
   const [x, y, hp, maxHp] = p;
   if (!drawPlayerSprite(x, y)) {
     // 图片加载完成前的兜底绘制
@@ -263,6 +263,20 @@ function drawPlayer(p) {
     ctx.restore();
     circle(x - 4, y - 3, 2, "#0b0e14");
     circle(x + 4, y - 3, 2, "#0b0e14");
+  }
+  // 伤害保护：2 秒无敌护盾
+  if (protectedNow) {
+    ctx.save();
+    ctx.strokeStyle = "#6ee7ff";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "#6ee7ff";
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(x, y, 27, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.fillStyle = "rgba(110, 231, 255, 0.12)";
+    ctx.fill();
+    ctx.restore();
   }
   // 随身血条
   const w = 34;
@@ -328,6 +342,19 @@ function drawBullets(data) {
     ctx.shadowColor = "#ffd166";
     ctx.shadowBlur = 14;
     circle(x, y, 4, "#ffd166");
+    ctx.restore();
+    circle(x, y, 2, "#fff3b0");
+  }
+}
+
+function drawSpinBullet(data) {
+  for (let i = 0; i < data.length; i += 2) {
+    const x = data[i];
+    const y = data[i + 1];
+    ctx.save();
+    ctx.shadowColor = "#ffd166";
+    ctx.shadowBlur = 16;
+    circle(x, y, 5, "#ffd166");
     ctx.restore();
     circle(x, y, 2, "#fff3b0");
   }
@@ -417,11 +444,13 @@ function frame(now) {
   }
 
   const playerState = toArr(mb.player_state());
+  const protectedNow = mb.is_protected();
   drawField();
   drawOrbs(toArr(mb.orb_data()));
   drawEnemies(toArr(mb.enemy_data()), playerState[7], playerState[0]);
   drawBullets(toArr(mb.bullet_data()));
-  drawPlayer(playerState);
+  drawPlayer(playerState, protectedNow);
+  drawSpinBullet(toArr(mb.spin_bullet_data()));
   updateHud();
 
   requestAnimationFrame(frame);

@@ -12,11 +12,15 @@ pub fn is_game_over() -> Bool
 
 pub fn is_level_up() -> Bool
 
+pub fn is_protected() -> Bool
+
 pub fn orb_data() -> Array[Double]
 
 pub fn player_state() -> Array[Double]
 
 pub fn reset(Int32) -> Unit
+
+pub fn spin_bullet_data() -> Array[Double]
 
 pub fn step(Double, Bool, Bool, Bool, Bool) -> Unit
 

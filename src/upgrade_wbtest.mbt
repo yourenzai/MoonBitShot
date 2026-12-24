@@ -6,6 +6,8 @@ test "upgrade card caps and exclusions" {
   g.player.heal_on_kill = true
   g.player.triple_shot = true
   g.player.scatter_shot = true
+  g.player.spin_level = 3
+  g.player.damage_protection = true
   g.roll_choices()
   assert_eq(g.choices.length(), 0)
   assert_false(g.is_level_up)
@@ -13,6 +15,8 @@ test "upgrade card caps and exclusions" {
   let g2 = Game::new()
   g2.player.attack_level = 3
   g2.player.haste_level = 3
+  g2.player.spin_level = 3
+  g2.player.damage_protection = true
   g2.roll_choices()
   assert_eq(g2.choices.length(), 1)
   assert_true(g2.choices[0] is HpUp)
@@ -51,6 +55,24 @@ test "upgrade apply levels" {
   assert_false(p.triple_shot)
   assert_eq(Upgrade::HpUp.name(p), "击杀回血：2% 概率回复 1 HP")
   assert_eq(Upgrade::ScatterShot.name(p), "散弹：五发扇形")
+  Upgrade::SpinShot.apply(p)
+  assert_eq(p.spin_level, 1)
+  assert_true((p.spin_damage() - 12.5).abs() < 0.000001)
+  Upgrade::SpinShot.apply(p)
+  Upgrade::SpinShot.apply(p)
+  Upgrade::SpinShot.apply(p)
+  assert_eq(p.spin_level, 3)
+  assert_true((p.spin_damage() - 17.5).abs() < 0.000001)
+  assert_eq(
+    Upgrade::from_int(5).name(Player::new(0.0, 0.0)),
+    "旋转弹：环绕子弹，伤害 50%（Lv.0/3）",
+  )
+  Upgrade::DamageProtection.apply(p)
+  assert_true(p.damage_protection)
+  assert_eq(
+    Upgrade::from_int(6).name(Player::new(0.0, 0.0)),
+    "伤害保护：每 30 秒获得 2 秒无敌",
+  )
 }
 
 ///|

@@ -1,5 +1,5 @@
 ///|
-/// 强化类型：三种常规强化、三连发和五发扇形散弹。
+/// 强化类型：常规强化、三连发、散弹、旋转弹和伤害保护。
 /// 用 enum 而不是字符串，因为 JS 只传数字编号回来。
 priv enum Upgrade {
   AttackUp
@@ -7,6 +7,8 @@ priv enum Upgrade {
   HasteUp
   TripleShot
   ScatterShot
+  SpinShot
+  DamageProtection
 }
 
 ///|
@@ -16,6 +18,8 @@ fn Upgrade::from_int(id : Int32) -> Upgrade {
     2 => HasteUp
     3 => TripleShot
     4 => ScatterShot
+    5 => SpinShot
+    6 => DamageProtection
     _ => AttackUp
   }
 }
@@ -40,6 +44,11 @@ fn Upgrade::apply(self : Upgrade, player : Player) -> Unit {
       player.scatter_shot = true
       player.triple_shot = false
     }
+    SpinShot =>
+      if player.spin_level < 3 {
+        player.spin_level = player.spin_level + 1
+      }
+    DamageProtection => player.damage_protection = true
   }
 }
 
@@ -51,5 +60,11 @@ fn Upgrade::name(self : Upgrade, player : Player) -> String {
     HasteUp => "攻击速度 +15%（Lv.\{player.haste_level}/3）"
     TripleShot => "三连发"
     ScatterShot => "散弹：五发扇形"
+    SpinShot => {
+      let next = if player.spin_level < 3 { player.spin_level + 1 } else { 3 }
+      let percent = 50 + (next - 1) * 10
+      "旋转弹：环绕子弹，伤害 \{percent}%（Lv.\{player.spin_level}/3）"
+    }
+    DamageProtection => "伤害保护：每 30 秒获得 2 秒无敌"
   }
 }

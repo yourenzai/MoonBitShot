@@ -204,23 +204,23 @@ test "scatter shot fires five fan bullets" {
 ///|
 test "enemy stats for slime, big slime and green slime" {
   let slime = Enemy::new(0.0, 0.0, 20.0, slime_speed)
-  assert_eq(slime_speed, 52.0)
+  assert_eq(slime_speed, 39.0)
   assert_eq(slime.hp, 20.0)
-  assert_eq(slime.speed, 52.0)
+  assert_eq(slime.speed, 39.0)
   assert_eq(slime.damage, 1.0)
   assert_eq(slime.exp_value, 5)
   assert_eq(slime.radius, 12.0)
   assert_eq(slime.kind_id(), 0)
   let big = Enemy::new_big(0.0, 0.0, 20.0)
   assert_eq(big.hp, 40.0)
-  assert_eq(big.speed, 26.0)
+  assert_eq(big.speed, 19.5)
   assert_eq(big.damage, 2.0)
   assert_eq(big.exp_value, 10)
   assert_eq(big.radius, 36.0)
   assert_eq(big.kind_id(), 1)
   let green_slime = Enemy::new_green_slime(0.0, 0.0, 20.0)
   assert_eq(green_slime.hp, 10.0)
-  assert_eq(green_slime.speed, 104.0)
+  assert_eq(green_slime.speed, 78.0)
   assert_eq(green_slime.damage, 1.0)
   assert_eq(green_slime.exp_value, 5)
   assert_eq(green_slime.radius, 12.0)
@@ -323,7 +323,11 @@ test "game reset restores initial state" {
   g.player.heal_on_kill = true
   g.player.attack_level = 3
   g.player.haste_level = 2
-  g.enemies.push(Enemy::new(0.0, 0.0, 20.0, 52.0))
+  g.player.spin_level = 3
+  g.player.spin_angle = 1.2
+  g.player.damage_protection = true
+  g.player.protection_left = 1.5
+  g.enemies.push(Enemy::new(0.0, 0.0, 20.0, 39.0))
   g.bullets.push(Projectile::new(0.0, 0.0, 1.0, 0.0, 10.0))
   g.pending_bullets.push({ delay: 0.1, vx: 1.0, vy: 0.0, damage: 10.0, })
   g.orbs.push(Orb::new(0.0, 0.0, 5))
@@ -347,6 +351,10 @@ test "game reset restores initial state" {
   assert_eq(g.player.exp_need, 20)
   assert_eq(g.player.attack_level, 0)
   assert_eq(g.player.haste_level, 0)
+  assert_eq(g.player.spin_level, 0)
+  assert_eq(g.player.spin_angle, 0.0)
+  assert_false(g.player.damage_protection)
+  assert_eq(g.player.protection_left, 0.0)
   assert_false(g.player.triple_shot)
   assert_false(g.player.scatter_shot)
   assert_false(g.player.heal_on_kill)
@@ -361,4 +369,80 @@ test "game reset restores initial state" {
   assert_false(g.is_level_up)
   assert_false(g.is_game_over)
   assert_eq(g.rng.next_int(), Rng::new(12345).next_int())
+}
+
+///|
+test "spin shot orbits player, scales with level and has hit cooldown" {
+  let p = Player::new(0.0, 0.0)
+  p.spin_level = 1
+  assert_true(approx_eq(p.spin_damage(), 5.0, 0.000001))
+  assert_true(approx_eq(p.spin_radius(), 36.0, 0.000001))
+  assert_true(approx_eq(p.spin_omega(), 2.5, 0.000001))
+  p.spin_level = 2
+  assert_true(approx_eq(p.spin_damage(), 6.0, 0.000001))
+  assert_true(approx_eq(p.spin_radius(), 39.6, 0.000001))
+  assert_true(approx_eq(p.spin_omega(), 2.75, 0.000001))
+  p.spin_level = 3
+  assert_true(approx_eq(p.spin_damage(), 7.0, 0.000001))
+  assert_true(approx_eq(p.spin_radius(), 43.2, 0.000001))
+  assert_true(approx_eq(p.spin_omega(), 3.0, 0.000001))
+  let g = Game::new()
+  g.player.spin_level = 3
+  g.player.spin_angle = 0.0
+  g.enemies.push(
+    Enemy::new(g.player.x + g.player.spin_radius(), g.player.y, 100.0, 0.0),
+  )
+  g.update_spin(0.0)
+  assert_eq(g.enemies.length(), 1)
+  assert_eq(g.enemies[0].hp, 93.0)
+  assert_eq(g.enemies[0].spin_cooldown, spin_hit_cooldown)
+  // 冷却期间即使仍在碰撞位置也不再掉血
+  g.player.spin_angle = 0.0
+  g.update_spin(0.0)
+  assert_eq(g.enemies[0].hp, 93.0)
+  // 冷却结束后可以再次命中
+  g.enemies[0].update(spin_hit_cooldown, g.player)
+  g.player.spin_angle = 0.0
+  g.update_spin(0.0)
+  assert_eq(g.enemies[0].hp, 86.0)
+  // 击杀后正常掉落经验球并增加击杀数
+  g.enemies[0].hp = 5.0
+  g.enemies[0].spin_cooldown = 0.0
+  g.player.spin_angle = 0.0
+  g.update_spin(0.0)
+  assert_eq(g.enemies.length(), 0)
+  assert_eq(g.kills, 1)
+  assert_eq(g.orbs.length(), 1)
+}
+
+///|
+test "damage protection triggers at every 30 seconds and blocks damage" {
+  let g = Game::new()
+  g.spawn_timer = 999.0
+  g.player.damage_protection = true
+  // 29.98 秒跨过 30 秒整点应当触发保护
+  g.elapsed = 29.98
+  g.step(0.05, false, false, false, false)
+  assert_true(g.player.protection_left > 1.9)
+  // 保护期间不受伤
+  g.player.hp = 10.0
+  g.player.invuln = 0.0
+  g.player.take_damage(1.0)
+  assert_eq(g.player.hp, 10.0)
+  // 保护结束后恢复正常受伤
+  g.player.protection_left = 0.0
+  g.player.take_damage(1.0)
+  assert_eq(g.player.hp, 9.0)
+  // 下一个整点是 60 秒，59.98 秒跨过 60 秒时再次触发
+  g.player.hp = 10.0
+  g.player.invuln = 0.0
+  g.player.protection_left = 0.0
+  g.elapsed = 59.98
+  g.step(0.05, false, false, false, false)
+  assert_true(g.player.protection_left > 1.9)
+  // 61.5 秒不在整点，不应重复触发
+  g.player.protection_left = 0.0
+  g.elapsed = 61.5
+  g.step(0.05, false, false, false, false)
+  assert_eq(g.player.protection_left, 0.0)
 }

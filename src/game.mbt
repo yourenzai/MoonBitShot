@@ -75,13 +75,23 @@ fn Game::step(
   }
   // 切到别的标签页再切回来，dt 会变成几十秒
   let dt = if dt > 0.05 { 0.05 } else { dt }
+  let prev_elapsed = self.elapsed
   self.elapsed = self.elapsed + dt
+  // 伤害保护：在 30、60、90… 秒整点触发 2 秒无敌。
+  if self.player.damage_protection {
+    let prev_tick = (prev_elapsed / 30.0).to_int()
+    let now_tick = (self.elapsed / 30.0).to_int()
+    if now_tick > prev_tick {
+      self.player.protection_left = 2.0
+    }
+  }
   self.player.update(dt, up, down, left, right)
   self.spawn_enemies(dt)
   self.update_enemies(dt)
   self.update_weapon(dt)
   self.update_pending_bullets(dt)
   self.update_bullets(dt)
+  self.update_spin(dt)
   self.update_orbs(dt)
   if self.player.hp <= 0.0 {
     self.is_game_over = true
@@ -227,6 +237,12 @@ fn Game::roll_choices(self : Game) -> Unit {
   }
   if self.player.haste_level < 3 {
     base.push(Upgrade::HasteUp)
+  }
+  if self.player.spin_level < 3 {
+    base.push(Upgrade::SpinShot)
+  }
+  if !self.player.damage_protection {
+    base.push(Upgrade::DamageProtection)
   }
   let specials : Array[Upgrade] = []
   if !self.player.triple_shot &&
