@@ -110,6 +110,7 @@ pub fn upgrade_choices() -> Array[Int32] {
         ScatterShot => 4
         SpinShot => 5
         DamageProtection => 6
+        MaxHpUp => 7
       },
     )
   }

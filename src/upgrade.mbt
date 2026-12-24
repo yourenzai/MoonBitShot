@@ -9,6 +9,7 @@ priv enum Upgrade {
   ScatterShot
   SpinShot
   DamageProtection
+  MaxHpUp
 }
 
 ///|
@@ -20,6 +21,7 @@ fn Upgrade::from_int(id : Int32) -> Upgrade {
     4 => ScatterShot
     5 => SpinShot
     6 => DamageProtection
+    7 => MaxHpUp
     _ => AttackUp
   }
 }
@@ -39,7 +41,10 @@ fn Upgrade::apply(self : Upgrade, player : Player) -> Unit {
         player.interval = player.interval * 0.85
         player.haste_level = player.haste_level + 1
       }
-    TripleShot => player.triple_shot = true
+    TripleShot => {
+      player.triple_shot = true
+      player.scatter_shot = false
+    }
     ScatterShot => {
       player.scatter_shot = true
       player.triple_shot = false
@@ -49,6 +54,12 @@ fn Upgrade::apply(self : Upgrade, player : Player) -> Unit {
         player.spin_level = player.spin_level + 1
       }
     DamageProtection => player.damage_protection = true
+    MaxHpUp =>
+      if player.max_hp_level < 5 {
+        player.max_hp = player.max_hp + 1.0
+        player.heal(1.0)
+        player.max_hp_level = player.max_hp_level + 1
+      }
   }
 }
 
@@ -66,5 +77,7 @@ fn Upgrade::name(self : Upgrade, player : Player) -> String {
       "旋转弹：环绕子弹，伤害 \{percent}%（Lv.\{player.spin_level}/3）"
     }
     DamageProtection => "伤害保护：每 30 秒获得 2 秒无敌"
+    MaxHpUp =>
+      "提高生命上限：最大生命 +1（Lv.\{player.max_hp_level}/5）"
   }
 }

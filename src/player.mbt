@@ -5,7 +5,7 @@ priv struct Player {
   mut y : Double
   mut hp : Double
   mut invuln : Double
-  max_hp : Double
+  mut max_hp : Double
   speed : Double
   mut damage : Double
   mut interval : Double
@@ -18,6 +18,7 @@ priv struct Player {
   mut heal_on_kill : Bool
   mut attack_level : Int32
   mut haste_level : Int32
+  mut max_hp_level : Int32
   mut scatter_shot : Bool
   mut spin_level : Int32
   mut spin_angle : Double
@@ -31,9 +32,9 @@ fn Player::new(x : Double, y : Double) -> Player {
   {
     x,
     y,
-    hp: 10.0,
+    hp: 5.0,
     invuln: 0.0,
-    max_hp: 10.0,
+    max_hp: 5.0,
     speed: 180.0,
     damage: 10.0,
     interval: 1.0,
@@ -46,6 +47,7 @@ fn Player::new(x : Double, y : Double) -> Player {
     heal_on_kill: false,
     attack_level: 0,
     haste_level: 0,
+    max_hp_level: 0,
     scatter_shot: false,
     spin_level: 0,
     spin_angle: 0.0,

@@ -8,34 +8,34 @@ test "player initial stats, damage, invulnerability and heal" {
   let p = Player::new(100.0, 120.0)
   assert_eq(p.x, 100.0)
   assert_eq(p.y, 120.0)
-  assert_eq(p.hp, 10.0)
-  assert_eq(p.max_hp, 10.0)
+  assert_eq(p.hp, 5.0)
+  assert_eq(p.max_hp, 5.0)
   assert_eq(p.invuln, 0.0)
   assert_eq(p.radius, 12.0)
   assert_eq(p.speed, 180.0)
   // 第一次受伤生效并进入无敌帧
   p.take_damage(1.0)
-  assert_eq(p.hp, 9.0)
+  assert_eq(p.hp, 4.0)
   assert_eq(p.invuln, 0.6)
   // 无敌帧期间再次受伤无效
   p.take_damage(5.0)
-  assert_eq(p.hp, 9.0)
+  assert_eq(p.hp, 4.0)
   // 无敌帧衰减到一半仍免伤
   p.update(0.3, false, false, false, false)
   assert_true(p.invuln > 0.0)
   p.take_damage(5.0)
-  assert_eq(p.hp, 9.0)
+  assert_eq(p.hp, 4.0)
   // 无敌帧结束后恢复受伤
   p.update(0.3, false, false, false, false)
   assert_true(p.invuln <= 0.000000001)
   p.take_damage(2.0)
-  assert_eq(p.hp, 7.0)
+  assert_eq(p.hp, 2.0)
   // 回血不超过最大生命
-  p.hp = 3.0
-  p.heal(4.0)
-  assert_eq(p.hp, 7.0)
+  p.hp = 1.0
+  p.heal(2.0)
+  assert_eq(p.hp, 3.0)
   p.heal(10.0)
-  assert_eq(p.hp, 10.0)
+  assert_eq(p.hp, 5.0)
   // 血量最低为 0
   p.invuln = 0.0
   p.take_damage(99.0)
@@ -131,16 +131,16 @@ test "attack and haste upgrades cap at level 3" {
 test "heal on kill requires skill and caps at max hp" {
   let g = Game::new()
   // 未学习技能：即使随机数落在 2% 以内也不回血
-  g.player.hp = 5.0
+  g.player.hp = 3.0
   g.player.heal_on_kill = false
   g.rng = Rng::new(72)
   g.enemies.push(Enemy::new(g.player.x + 1.0, g.player.y, 10.0, 0.0))
   g.bullets.push(Projectile::new(g.player.x, g.player.y, 0.0, 0.0, 10.0))
   g.update_bullets(0.0)
   assert_eq(g.kills, 1)
-  assert_eq(g.player.hp, 5.0)
+  assert_eq(g.player.hp, 3.0)
   // 学习技能且随机数命中 2%：回复 1 点
-  g.player.hp = 5.0
+  g.player.hp = 3.0
   g.player.heal_on_kill = true
   g.enemies.clear()
   g.bullets.clear()
@@ -148,16 +148,16 @@ test "heal on kill requires skill and caps at max hp" {
   g.enemies.push(Enemy::new(g.player.x + 1.0, g.player.y, 10.0, 0.0))
   g.bullets.push(Projectile::new(g.player.x, g.player.y, 0.0, 0.0, 10.0))
   g.update_bullets(0.0)
-  assert_eq(g.player.hp, 6.0)
+  assert_eq(g.player.hp, 4.0)
   // 回血不会超过最大生命
-  g.player.hp = 10.0
+  g.player.hp = 5.0
   g.enemies.clear()
   g.bullets.clear()
   g.rng = Rng::new(72)
   g.enemies.push(Enemy::new(g.player.x + 1.0, g.player.y, 10.0, 0.0))
   g.bullets.push(Projectile::new(g.player.x, g.player.y, 0.0, 0.0, 10.0))
   g.update_bullets(0.0)
-  assert_eq(g.player.hp, 10.0)
+  assert_eq(g.player.hp, 5.0)
 }
 
 ///|
@@ -172,6 +172,10 @@ test "triple shot and scatter shot flags" {
   Upgrade::ScatterShot.apply(p)
   assert_true(p.scatter_shot)
   assert_false(p.triple_shot)
+  // 再次获得三连发会反向替换散弹
+  Upgrade::TripleShot.apply(p)
+  assert_true(p.triple_shot)
+  assert_false(p.scatter_shot)
   Upgrade::HpUp.apply(p)
   assert_true(p.heal_on_kill)
   assert_eq(Upgrade::from_int(3).name(p), "三连发")
@@ -239,26 +243,26 @@ test "enemy chases player and deals touch damage with cooldown" {
   e.update(1.0, p)
   assert_true(approx_eq(e.x, 150.0, 0.000001))
   assert_eq(e.y, 100.0)
-  assert_eq(p.hp, 10.0)
+  assert_eq(p.hp, 5.0)
   // 接触后造成伤害并进入 0.8 秒接触冷却
   let e2 = Enemy::new(120.0, 100.0, 20.0, 50.0)
   e2.update(0.1, p)
-  assert_eq(p.hp, 9.0)
+  assert_eq(p.hp, 4.0)
   assert_eq(p.invuln, 0.6)
   assert_true(approx_eq(e2.touch_cooldown, 0.8, 0.000000001))
   // 即使玩家无敌帧结束，接触冷却期间也不受伤
   p.invuln = 0.0
   e2.update(0.1, p)
-  assert_eq(p.hp, 9.0)
+  assert_eq(p.hp, 4.0)
   // 冷却结束后再次受伤
   e2.touch_cooldown = 0.0
   e2.update(0.1, p)
-  assert_eq(p.hp, 8.0)
+  assert_eq(p.hp, 3.0)
   // 大史莱姆接触伤害为 2
   let p2 = Player::new(100.0, 100.0)
   let big = Enemy::new_big(130.0, 100.0, 20.0)
   big.update(0.1, p2)
-  assert_eq(p2.hp, 8.0)
+  assert_eq(p2.hp, 3.0)
 }
 
 ///|
@@ -323,6 +327,8 @@ test "game reset restores initial state" {
   g.player.heal_on_kill = true
   g.player.attack_level = 3
   g.player.haste_level = 2
+  g.player.max_hp_level = 4
+  g.player.max_hp = 9.0
   g.player.spin_level = 3
   g.player.spin_angle = 1.2
   g.player.damage_protection = true
@@ -340,8 +346,8 @@ test "game reset restores initial state" {
   g.reset(12345)
   assert_eq(g.player.x, field_w / 2.0)
   assert_eq(g.player.y, field_h / 2.0)
-  assert_eq(g.player.hp, 10.0)
-  assert_eq(g.player.max_hp, 10.0)
+  assert_eq(g.player.hp, 5.0)
+  assert_eq(g.player.max_hp, 5.0)
   assert_eq(g.player.invuln, 0.0)
   assert_eq(g.player.damage, 10.0)
   assert_eq(g.player.interval, 1.0)
@@ -351,6 +357,7 @@ test "game reset restores initial state" {
   assert_eq(g.player.exp_need, 20)
   assert_eq(g.player.attack_level, 0)
   assert_eq(g.player.haste_level, 0)
+  assert_eq(g.player.max_hp_level, 0)
   assert_eq(g.player.spin_level, 0)
   assert_eq(g.player.spin_angle, 0.0)
   assert_false(g.player.damage_protection)
@@ -425,16 +432,16 @@ test "damage protection triggers at every 30 seconds and blocks damage" {
   g.step(0.05, false, false, false, false)
   assert_true(g.player.protection_left > 1.9)
   // 保护期间不受伤
-  g.player.hp = 10.0
+  g.player.hp = 5.0
   g.player.invuln = 0.0
   g.player.take_damage(1.0)
-  assert_eq(g.player.hp, 10.0)
+  assert_eq(g.player.hp, 5.0)
   // 保护结束后恢复正常受伤
   g.player.protection_left = 0.0
   g.player.take_damage(1.0)
-  assert_eq(g.player.hp, 9.0)
+  assert_eq(g.player.hp, 4.0)
   // 下一个整点是 60 秒，59.98 秒跨过 60 秒时再次触发
-  g.player.hp = 10.0
+  g.player.hp = 5.0
   g.player.invuln = 0.0
   g.player.protection_left = 0.0
   g.elapsed = 59.98

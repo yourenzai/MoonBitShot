@@ -8,6 +8,7 @@ test "upgrade card caps and exclusions" {
   g.player.scatter_shot = true
   g.player.spin_level = 3
   g.player.damage_protection = true
+  g.player.max_hp_level = 5
   g.roll_choices()
   assert_eq(g.choices.length(), 0)
   assert_false(g.is_level_up)
@@ -17,6 +18,7 @@ test "upgrade card caps and exclusions" {
   g2.player.haste_level = 3
   g2.player.spin_level = 3
   g2.player.damage_protection = true
+  g2.player.max_hp_level = 5
   g2.roll_choices()
   assert_eq(g2.choices.length(), 1)
   assert_true(g2.choices[0] is HpUp)
@@ -53,6 +55,9 @@ test "upgrade apply levels" {
   Upgrade::ScatterShot.apply(p)
   assert_true(p.scatter_shot)
   assert_false(p.triple_shot)
+  Upgrade::TripleShot.apply(p)
+  assert_true(p.triple_shot)
+  assert_false(p.scatter_shot)
   assert_eq(Upgrade::HpUp.name(p), "击杀回血：2% 概率回复 1 HP")
   assert_eq(Upgrade::ScatterShot.name(p), "散弹：五发扇形")
   Upgrade::SpinShot.apply(p)
@@ -73,17 +78,30 @@ test "upgrade apply levels" {
     Upgrade::from_int(6).name(Player::new(0.0, 0.0)),
     "伤害保护：每 30 秒获得 2 秒无敌",
   )
+  let p2 = Player::new(0.0, 0.0)
+  assert_eq(p2.hp, 5.0)
+  assert_eq(p2.max_hp, 5.0)
+  for i = 0; i < 7; i = i + 1 {
+    Upgrade::MaxHpUp.apply(p2)
+  }
+  assert_eq(p2.max_hp_level, 5)
+  assert_eq(p2.max_hp, 10.0)
+  assert_eq(p2.hp, 10.0)
+  assert_eq(
+    Upgrade::from_int(7).name(Player::new(0.0, 0.0)),
+    "提高生命上限：最大生命 +1（Lv.0/5）",
+  )
 }
 
 ///|
 test "heal on kill triggers only after acquired" {
   let g = Game::new()
-  g.player.hp = 5.0
+  g.player.hp = 3.0
   g.player.heal_on_kill = true
   // find a seed where the next rng roll is under 2% and verify heal
   let mut healed = false
   for seed = 1; seed < 1000; seed = seed + 1 {
-    g.player.hp = 5.0
+    g.player.hp = 3.0
     g.player.heal_on_kill = true
     g.rng = Rng::new(seed)
     g.enemies.clear()
@@ -93,7 +111,7 @@ test "heal on kill triggers only after acquired" {
     g.enemies.push(e)
     g.bullets.push(Projectile::new(g.player.x, g.player.y, 0.0, 0.0, 20.0))
     g.update_bullets(0.0)
-    if g.player.hp == 6.0 {
+    if g.player.hp == 4.0 {
       healed = true
       break
     }

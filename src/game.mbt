@@ -226,7 +226,8 @@ fn Game::update_orbs(self : Game, dt : Double) -> Unit {
 
 ///|
 /// 升级时抽三个选项。攻击力和攻击速度达到 Lv3 后不再出现；
-/// 三连发和散弹各自有 35% 概率出现，优先把特殊技能放进选项中。
+/// 三连发和散弹各自有 35% 概率出现（未处于该模式时），
+/// 两者可反复出现并互相替换，优先把特殊技能放进选项中。
 fn Game::roll_choices(self : Game) -> Unit {
   let base : Array[Upgrade] = []
   if self.player.attack_level < 3 {
@@ -244,10 +245,11 @@ fn Game::roll_choices(self : Game) -> Unit {
   if !self.player.damage_protection {
     base.push(Upgrade::DamageProtection)
   }
+  if self.player.max_hp_level < 5 {
+    base.push(Upgrade::MaxHpUp)
+  }
   let specials : Array[Upgrade] = []
-  if !self.player.triple_shot &&
-    !self.player.scatter_shot &&
-    self.rng.below(100) < 35 {
+  if !self.player.triple_shot && self.rng.below(100) < 35 {
     specials.push(Upgrade::TripleShot)
   }
   if !self.player.scatter_shot && self.rng.below(100) < 35 {
