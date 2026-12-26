@@ -3,6 +3,10 @@
 let slime_speed : Double = 39.0
 
 ///|
+/// 敌人受击后的全白闪烁持续时间（秒）。
+let enemy_hit_flash_time : Double = 0.1
+
+///|
 /// 敌人类型：普通史莱姆、大史莱姆和绿色史莱姆。
 priv enum EnemyKind {
   Slime
@@ -21,6 +25,7 @@ priv struct Enemy {
   damage : Double
   mut touch_cooldown : Double
   mut spin_cooldown : Double
+  mut hit_flash : Double
   exp_value : Int32
   radius : Double
   kind : EnemyKind
@@ -36,6 +41,7 @@ fn Enemy::new(x : Double, y : Double, hp : Double, speed : Double) -> Enemy {
     damage: 1.0,
     touch_cooldown: 0.0,
     spin_cooldown: 0.0,
+    hit_flash: 0.0,
     exp_value: 5,
     radius: 12.0,
     kind: Slime,
@@ -53,6 +59,7 @@ fn Enemy::new_big(x : Double, y : Double, hp : Double) -> Enemy {
     damage: 1.0 * 2.0,
     touch_cooldown: 0.0,
     spin_cooldown: 0.0,
+    hit_flash: 0.0,
     exp_value: 5 * 2,
     radius: 12.0 * 3.0,
     kind: BigSlime,
@@ -70,6 +77,7 @@ fn Enemy::new_green_slime(x : Double, y : Double, hp : Double) -> Enemy {
     damage: 1.0,
     touch_cooldown: 0.0,
     spin_cooldown: 0.0,
+    hit_flash: 0.0,
     exp_value: 5,
     radius: 12.0,
     kind: GreenSlime,
@@ -100,6 +108,12 @@ fn Enemy::update(self : Enemy, dt : Double, player : Player) -> Unit {
   if self.spin_cooldown > 0.0 {
     self.spin_cooldown = self.spin_cooldown - dt
   }
+  if self.hit_flash > 0.0 {
+    self.hit_flash = self.hit_flash - dt
+    if self.hit_flash < 0.0 {
+      self.hit_flash = 0.0
+    }
+  }
   if len > 0.0001 {
     // 只有在还没贴上时才往前走，避免在玩家身上抖动
     if len > touch {
@@ -116,6 +130,7 @@ fn Enemy::update(self : Enemy, dt : Double, player : Player) -> Unit {
 ///|
 /// 子弹打死敌人时调用：返回掉落的经验值。
 fn Enemy::take_damage(self : Enemy, amount : Double) -> Bool {
+  self.hit_flash = enemy_hit_flash_time
   self.hp = self.hp - amount
   self.hp <= 0.0
 }

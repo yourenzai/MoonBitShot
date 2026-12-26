@@ -42,6 +42,8 @@
     playerIdleRight.src = "assets/player-idle-right.png";
     const slimeSheet = new Image();
     slimeSheet.src = "assets/slime-sheet.png";
+    const greenSlimeSheet = new Image();
+    greenSlimeSheet.src = "assets/green-slime-sheet.png";
 
     const SLIME_FRAMES = [
       [180, 227, 320, 280],
@@ -50,6 +52,12 @@
       [180, 672, 320, 280],
       [633, 672, 320, 280],
       [1068, 672, 320, 280],
+    ];
+    const GREEN_SLIME_FRAMES = [
+      [132, 237, 520, 390],
+      [916, 237, 520, 390],
+      [132, 965, 520, 390],
+      [916, 965, 520, 390],
     ];
 
     const COLS = 5;
@@ -113,6 +121,12 @@
       ctx.drawImage(slimeSheet, sx, sy, sw, sh, cx - dw / 2, cy - height / 2, dw, height);
     }
 
+    function drawGreenSlime(cx, cy, idx, height = 54) {
+      const [sx, sy, sw, sh] = GREEN_SLIME_FRAMES[idx];
+      const dw = (height * sw) / sh;
+      ctx.drawImage(greenSlimeSheet, sx, sy, sw, sh, cx - dw / 2, cy - height / 2, dw, height);
+    }
+
     function frame(now) {
       const t = now / 1000;
       ctx.fillStyle = "#10141c";
@@ -121,6 +135,7 @@
       const walkFrame = Math.floor(t * 10) % 3;
       const fireFrame = Math.floor(t * 8) % 2;
       const slimeFrame = Math.floor(t * 8) % 3;
+      const greenSlimeFrame = Math.floor(t * 10) % 2;
 
       let p = panel(0, "玩家待机");
       drawIdle(p.cx, p.cy);
@@ -163,6 +178,12 @@
       drawSlime(p.cx + 12, p.cy + 20, 3 + slimeFrame, 26);
       drawIdle(p.cx - 48, p.cy, 96);
 
+      p = panel(13, "绿色史莱姆向左移动");
+      drawGreenSlime(p.cx, p.cy, greenSlimeFrame);
+
+      p = panel(14, "绿色史莱姆向右移动");
+      drawGreenSlime(p.cx, p.cy, 2 + greenSlimeFrame);
+
       requestAnimationFrame(frame);
     }
 
@@ -171,6 +192,7 @@
       new Promise((r) => playerIdle.complete ? r() : (playerIdle.onload = r)),
       new Promise((r) => playerIdleRight.complete ? r() : (playerIdleRight.onload = r)),
       new Promise((r) => slimeSheet.complete ? r() : (slimeSheet.onload = r)),
+      new Promise((r) => greenSlimeSheet.complete ? r() : (greenSlimeSheet.onload = r)),
     ]).then(() => requestAnimationFrame(frame));
   </script>
 </body>

@@ -53,6 +53,17 @@ pub fn enemy_data() -> Array[Double] {
 }
 
 ///|
+/// 每个敌人的受击泛白标记：1.0 表示当前应全白渲染，0.0 表示正常显示。
+#export_name("enemy_flash_data")
+pub fn enemy_flash_data() -> Array[Double] {
+  let out : Array[Double] = []
+  for i = 0; i < game.enemies.length(); i = i + 1 {
+    out.push(if game.enemies[i].hit_flash > 0.0 { 1.0 } else { 0.0 })
+  }
+  out
+}
+
+///|
 /// 每个子弹 2 个数：x, y
 #export_name("bullet_data")
 pub fn bullet_data() -> Array[Double] {

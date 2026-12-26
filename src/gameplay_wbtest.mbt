@@ -383,15 +383,15 @@ test "spin shot orbits player, scales with level and has hit cooldown" {
   let p = Player::new(0.0, 0.0)
   p.spin_level = 1
   assert_true(approx_eq(p.spin_damage(), 5.0, 0.000001))
-  assert_true(approx_eq(p.spin_radius(), 36.0, 0.000001))
+  assert_true(approx_eq(p.spin_radius(), 41.0, 0.000001))
   assert_true(approx_eq(p.spin_omega(), 2.5, 0.000001))
   p.spin_level = 2
   assert_true(approx_eq(p.spin_damage(), 6.0, 0.000001))
-  assert_true(approx_eq(p.spin_radius(), 39.6, 0.000001))
+  assert_true(approx_eq(p.spin_radius(), 45.1, 0.000001))
   assert_true(approx_eq(p.spin_omega(), 2.75, 0.000001))
   p.spin_level = 3
   assert_true(approx_eq(p.spin_damage(), 7.0, 0.000001))
-  assert_true(approx_eq(p.spin_radius(), 43.2, 0.000001))
+  assert_true(approx_eq(p.spin_radius(), 49.2, 0.000001))
   assert_true(approx_eq(p.spin_omega(), 3.0, 0.000001))
   let g = Game::new()
   g.player.spin_level = 3
@@ -452,4 +452,36 @@ test "damage protection triggers at every 30 seconds and blocks damage" {
   g.elapsed = 61.5
   g.step(0.05, false, false, false, false)
   assert_eq(g.player.protection_left, 0.0)
+}
+
+///|
+test "enemy hit flash triggers on bullet and spin hits and decays" {
+  let slime = Enemy::new(0.0, 0.0, 20.0, slime_speed)
+  let big = Enemy::new_big(0.0, 0.0, 20.0)
+  let green = Enemy::new_green_slime(0.0, 0.0, 20.0)
+  assert_eq(slime.hit_flash, 0.0)
+  assert_eq(big.hit_flash, 0.0)
+  assert_eq(green.hit_flash, 0.0)
+  let g = Game::new()
+  // 普通子弹命中后触发泛白并随时间衰减到 0
+  let e1 = Enemy::new(g.player.x + 1.0, g.player.y, 20.0, 0.0)
+  g.enemies.push(e1)
+  g.bullets.push(Projectile::new(g.player.x, g.player.y, 0.0, 0.0, 10.0))
+  g.update_bullets(0.0)
+  assert_eq(g.enemies.length(), 1)
+  assert_eq(g.enemies[0].hit_flash, enemy_hit_flash_time)
+  g.enemies[0].update(enemy_hit_flash_time / 2.0, g.player)
+  assert_true(g.enemies[0].hit_flash > 0.0)
+  g.enemies[0].update(enemy_hit_flash_time, g.player)
+  assert_eq(g.enemies[0].hit_flash, 0.0)
+  // 旋转弹命中同样触发泛白
+  g.enemies.clear()
+  g.player.spin_level = 1
+  g.player.spin_angle = 0.0
+  g.enemies.push(
+    Enemy::new(g.player.x + g.player.spin_radius(), g.player.y, 20.0, 0.0),
+  )
+  g.update_spin(0.0)
+  assert_eq(g.enemies.length(), 1)
+  assert_eq(g.enemies[0].hit_flash, enemy_hit_flash_time)
 }

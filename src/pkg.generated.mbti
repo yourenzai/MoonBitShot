@@ -8,6 +8,8 @@ pub fn choose_upgrade(Int32) -> Unit
 
 pub fn enemy_data() -> Array[Double]
 
+pub fn enemy_flash_data() -> Array[Double]
+
 pub fn is_game_over() -> Bool
 
 pub fn is_level_up() -> Bool

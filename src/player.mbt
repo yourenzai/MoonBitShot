@@ -166,7 +166,7 @@ fn Player::spin_damage(self : Player) -> Double {
 }
 
 ///|
-/// 旋转弹当前轨道半径：Lv1 基础 36px，每升一级提升 10%。
+/// 旋转弹当前轨道半径：Lv1 基础 41px，每升一级提升 10%。
 fn Player::spin_radius(self : Player) -> Double {
   if self.spin_level <= 0 {
     0.0

@@ -1,6 +1,6 @@
 ///|
 /// 旋转弹 Lv1 的基础轨道半径（像素）。
-let spin_base_radius : Double = 36.0
+let spin_base_radius : Double = 41.0
 
 ///|
 /// 旋转弹 Lv1 的基础角速度（弧度/秒）。
