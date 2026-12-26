@@ -228,7 +228,7 @@ function circle(x, y, r, fill) {
 
 function drawShadow(x, y, rx, ry) {
   ctx.save();
-  ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+  ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
   ctx.fill();
@@ -298,9 +298,9 @@ function drawPlayerSprite(x, y) {
   return drawPlayerSheetFrame(x, y, PLAYER_WALK_FRAMES[4]);
 }
 
-function drawPlayer(p, protectedNow) {
+function drawPlayer(p, protectedNow, now) {
   const [x, y, hp, maxHp] = p;
-  drawShadow(x, y + 22, 18, 6);
+  drawShadow(x, y + 30, 22, 7);
   if (!drawPlayerSprite(x, y)) {
     // 图片加载完成前的兜底绘制
     const r = 12;
@@ -312,18 +312,29 @@ function drawPlayer(p, protectedNow) {
     circle(x - 4, y - 3, 2, "#0b0e14");
     circle(x + 4, y - 3, 2, "#0b0e14");
   }
-  // 伤害保护：2 秒无敌护盾
+  // 伤害保护：2 秒无敌护盾（中心更透明，边缘更亮，带闪烁）
   if (protectedNow) {
+    const time = now / 1000;
+    const flicker = 0.6 + 0.25 * Math.sin(time * 6) + 0.15 * Math.sin(time * 9);
+    const shieldRadius = 32;
+    const gradient = ctx.createRadialGradient(x, y, 4, x, y, shieldRadius);
+    gradient.addColorStop(0, "rgba(110, 231, 255, 0)");
+    gradient.addColorStop(0.6, `rgba(110, 231, 255, ${(0.03 * flicker).toFixed(3)})`);
+    gradient.addColorStop(0.88, `rgba(110, 231, 255, ${(0.08 * flicker).toFixed(3)})`);
+    gradient.addColorStop(1, `rgba(110, 231, 255, ${(0.20 * flicker).toFixed(3)})`);
     ctx.save();
+    ctx.fillStyle = gradient;
+    ctx.beginPath();
+    ctx.arc(x, y, shieldRadius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.25 + 0.75 * flicker;
     ctx.strokeStyle = "#6ee7ff";
     ctx.lineWidth = 2;
     ctx.shadowColor = "#6ee7ff";
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = 6 + 16 * flicker;
     ctx.beginPath();
-    ctx.arc(x, y, 27, 0, Math.PI * 2);
+    ctx.arc(x, y, shieldRadius, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.fillStyle = "rgba(110, 231, 255, 0.12)";
-    ctx.fill();
     ctx.restore();
   }
   // 随身血条
@@ -342,7 +353,8 @@ function drawEnemies(data, flashData, elapsed, playerX) {
     const r = data[i + 2];
     const kind = data[i + 3];
     const isFlashing = flashData[i / 4] > 0;
-    drawShadow(x, y + r * 0.9, r * 1.15, r * 0.4);
+    const shadowScale = kind === 1 ? 3 : 1;
+    drawShadow(x, y + 15 * shadowScale, 17.4 * shadowScale, 6 * shadowScale);
     if (kind === 0 || kind === 1) {
       if (slimeSheet.complete && slimeSheet.naturalWidth > 0) {
         const scale = kind === 1 ? 3 : 1;
@@ -448,10 +460,10 @@ function drawSpinBullet(data) {
     const y = data[i + 1];
     ctx.save();
     ctx.shadowColor = "#ffd166";
-    ctx.shadowBlur = 16;
-    circle(x, y, 5, "#ffd166");
+    ctx.shadowBlur = 18;
+    circle(x, y, 6, "#ffd166");
     ctx.restore();
-    circle(x, y, 2, "#fff3b0");
+    circle(x, y, 3, "#fff3b0");
   }
 }
 
@@ -544,7 +556,7 @@ function frame(now) {
   drawOrbs(toArr(mb.orb_data()));
   drawEnemies(toArr(mb.enemy_data()), toArr(mb.enemy_flash_data()), playerState[7], playerState[0]);
   drawBullets(toArr(mb.bullet_data()));
-  drawPlayer(playerState, protectedNow);
+  drawPlayer(playerState, protectedNow, now);
   drawSpinBullet(toArr(mb.spin_bullet_data()));
   updateHud();
 

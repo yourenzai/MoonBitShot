@@ -53,7 +53,7 @@ fn Player::new(x : Double, y : Double) -> Player {
     spin_angle: 0.0,
     damage_protection: false,
     protection_left: 0.0,
-    radius: 12.0,
+    radius: 18.0,
   }
 }
 
@@ -176,7 +176,7 @@ fn Player::spin_radius(self : Player) -> Double {
 }
 
 ///|
-/// 旋转弹当前角速度：Lv1 基础 2.5 rad/s，每升一级提升 10%。
+/// 旋转弹当前角速度：Lv1 基础 4.0 rad/s，每升一级提升 10%。
 fn Player::spin_omega(self : Player) -> Double {
   if self.spin_level <= 0 {
     0.0

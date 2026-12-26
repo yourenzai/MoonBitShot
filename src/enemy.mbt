@@ -3,6 +3,10 @@
 let slime_speed : Double = 39.0
 
 ///|
+/// 普通史莱姆的基础碰撞半径（贴近贴图体型）。
+let slime_radius : Double = 15.0
+
+///|
 /// 敌人受击后的全白闪烁持续时间（秒）。
 let enemy_hit_flash_time : Double = 0.1
 
@@ -43,13 +47,13 @@ fn Enemy::new(x : Double, y : Double, hp : Double, speed : Double) -> Enemy {
     spin_cooldown: 0.0,
     hit_flash: 0.0,
     exp_value: 5,
-    radius: 12.0,
+    radius: slime_radius,
     kind: Slime,
   }
 }
 
 ///|
-/// 大史莱姆：红色正方形外观，半径 36，移速 19.5（普通史莱姆的一半），血量/伤害/经验均为 2 倍。
+/// 大史莱姆：红色正方形外观，半径 45，移速 19.5（普通史莱姆的一半），血量/伤害/经验均为 2 倍。
 fn Enemy::new_big(x : Double, y : Double, hp : Double) -> Enemy {
   {
     x,
@@ -61,7 +65,7 @@ fn Enemy::new_big(x : Double, y : Double, hp : Double) -> Enemy {
     spin_cooldown: 0.0,
     hit_flash: 0.0,
     exp_value: 5 * 2,
-    radius: 12.0 * 3.0,
+    radius: slime_radius * 3.0,
     kind: BigSlime,
   }
 }
@@ -79,7 +83,7 @@ fn Enemy::new_green_slime(x : Double, y : Double, hp : Double) -> Enemy {
     spin_cooldown: 0.0,
     hit_flash: 0.0,
     exp_value: 5,
-    radius: 12.0,
+    radius: slime_radius,
     kind: GreenSlime,
   }
 }

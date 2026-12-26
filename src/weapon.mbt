@@ -4,11 +4,11 @@ let spin_base_radius : Double = 41.0
 
 ///|
 /// 旋转弹 Lv1 的基础角速度（弧度/秒）。
-let spin_base_omega : Double = 2.5
+let spin_base_omega : Double = 4.0
 
 ///|
 /// 旋转弹的碰撞半径。
-let spin_bullet_radius : Double = 4.0
+let spin_bullet_radius : Double = 5.0
 
 ///|
 /// 旋转弹对同一个敌人的受击冷却。
@@ -104,29 +104,41 @@ fn Game::update_pending_bullets(self : Game, dt : Double) -> Unit {
 }
 
 ///|
-/// 旋转弹：一颗子弹围绕玩家旋转，碰到敌人时造成伤害。
+/// 旋转弹：子弹数量等于技能等级（Lv1 1 颗、Lv2 2 颗、Lv3 3 颗），
+/// 均匀分布在轨道上围绕玩家旋转，碰到敌人时造成伤害。
 /// 每个敌人有短暂受击冷却，避免贴着脸时每帧都掉血。
 fn Game::update_spin(self : Game, dt : Double) -> Unit {
   let p = self.player
-  if p.spin_level <= 0 {
+  let count = p.spin_level
+  if count <= 0 {
     return
   }
   p.spin_angle = p.spin_angle + p.spin_omega() * dt
-  let bx = p.x + @math.cos(p.spin_angle) * p.spin_radius()
-  let by = p.y + @math.sin(p.spin_angle) * p.spin_radius()
+  let radius = p.spin_radius()
   let damage = p.spin_damage()
+  let step_angle = 6.283185307179586 / count.to_double()
   let mut i = self.enemies.length() - 1
   while i >= 0 {
     let e = self.enemies[i]
-    if e.spin_cooldown <= 0.0 &&
-      hits(bx, by, spin_bullet_radius, e.x, e.y, e.radius) {
-      e.spin_cooldown = spin_hit_cooldown
-      if e.take_damage(damage) {
-        ignore(self.enemies.remove(i))
-        self.kills = self.kills + 1
-        self.orbs.push(Orb::new(e.x, e.y, e.exp_value))
-        if self.player.heal_on_kill && self.rng.below(100) < 2 {
-          self.player.heal(1.0)
+    if e.spin_cooldown <= 0.0 {
+      let mut hit = false
+      for k = 0; k < count; k = k + 1 {
+        let angle = p.spin_angle + step_angle * k.to_double()
+        let bx = p.x + @math.cos(angle) * radius
+        let by = p.y + @math.sin(angle) * radius
+        if hits(bx, by, spin_bullet_radius, e.x, e.y, e.radius) {
+          hit = true
+        }
+      }
+      if hit {
+        e.spin_cooldown = spin_hit_cooldown
+        if e.take_damage(damage) {
+          ignore(self.enemies.remove(i))
+          self.kills = self.kills + 1
+          self.orbs.push(Orb::new(e.x, e.y, e.exp_value))
+          if self.player.heal_on_kill && self.rng.below(100) < 2 {
+            self.player.heal(1.0)
+          }
         }
       }
     }

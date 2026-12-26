@@ -99,14 +99,13 @@ fn Game::step(
 }
 
 ///|
-/// 难度曲线：刷新间隔越来越短，同时同屏数量变多。
+/// 难度曲线：刷新间隔固定为 2 秒，同屏数量随时间变多。
 fn Game::spawn_enemies(self : Game, dt : Double) -> Unit {
   self.spawn_timer = self.spawn_timer - dt
   if self.spawn_timer > 0.0 {
     return
   }
-  let interval = 2.00 - self.elapsed * 0.008
-  self.spawn_timer = if interval < 0.90 { 0.90 } else { interval }
+  self.spawn_timer = 2.0
   // 血量不随时间成长，难度通过每次增加刷新数量来叠加。
   let batch = 1 + (self.elapsed / 40.0).to_int()
   let hp = 20.0
@@ -131,9 +130,9 @@ fn Game::spawn_enemy_at_edge(
   hp : Double,
 ) -> Unit {
   let radius = match kind {
-    Slime => 12.0
-    BigSlime => 12.0 * 3.0
-    GreenSlime => 12.0
+    Slime => slime_radius
+    BigSlime => slime_radius * 3.0
+    GreenSlime => slime_radius
   }
   let angle = self.rng.range(0.0, 6.283185307)
   let dist = 480.0

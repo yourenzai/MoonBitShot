@@ -11,7 +11,7 @@ test "player initial stats, damage, invulnerability and heal" {
   assert_eq(p.hp, 5.0)
   assert_eq(p.max_hp, 5.0)
   assert_eq(p.invuln, 0.0)
-  assert_eq(p.radius, 12.0)
+  assert_eq(p.radius, 18.0)
   assert_eq(p.speed, 180.0)
   assert_eq(p.range, 375.0)
   // 第一次受伤生效并进入无敌帧
@@ -58,17 +58,17 @@ test "player movement normalization and map bounds" {
   // 左上边界夹回半径内
   let p2 = Player::new(5.0, 5.0)
   p2.update(0.0, false, false, false, false)
-  assert_eq(p2.x, 12.0)
-  assert_eq(p2.y, 12.0)
+  assert_eq(p2.x, 18.0)
+  assert_eq(p2.y, 18.0)
   // 右下边界夹回地图内
   let p3 = Player::new(field_w - 5.0, field_h - 5.0)
   p3.update(0.0, false, false, false, false)
-  assert_eq(p3.x, field_w - 12.0)
-  assert_eq(p3.y, field_h - 12.0)
+  assert_eq(p3.x, field_w - 18.0)
+  assert_eq(p3.y, field_h - 18.0)
   // 向右移动撞墙后停在边界
   let p4 = Player::new(field_w - 20.0, 100.0)
   p4.update(1.0, false, false, false, true)
-  assert_eq(p4.x, field_w - 12.0)
+  assert_eq(p4.x, field_w - 18.0)
 }
 
 ///|
@@ -214,21 +214,21 @@ test "enemy stats for slime, big slime and green slime" {
   assert_eq(slime.speed, 39.0)
   assert_eq(slime.damage, 1.0)
   assert_eq(slime.exp_value, 5)
-  assert_eq(slime.radius, 12.0)
+  assert_eq(slime.radius, 15.0)
   assert_eq(slime.kind_id(), 0)
   let big = Enemy::new_big(0.0, 0.0, 20.0)
   assert_eq(big.hp, 40.0)
   assert_eq(big.speed, 19.5)
   assert_eq(big.damage, 2.0)
   assert_eq(big.exp_value, 10)
-  assert_eq(big.radius, 36.0)
+  assert_eq(big.radius, 45.0)
   assert_eq(big.kind_id(), 1)
   let green_slime = Enemy::new_green_slime(0.0, 0.0, 20.0)
   assert_eq(green_slime.hp, 10.0)
   assert_eq(green_slime.speed, 78.0)
   assert_eq(green_slime.damage, 1.0)
   assert_eq(green_slime.exp_value, 5)
-  assert_eq(green_slime.radius, 12.0)
+  assert_eq(green_slime.radius, 15.0)
   assert_eq(green_slime.kind_id(), 2)
   // 受击扣血，血量归零才判定死亡
   assert_false(slime.take_damage(19.0))
@@ -385,15 +385,15 @@ test "spin shot orbits player, scales with level and has hit cooldown" {
   p.spin_level = 1
   assert_true(approx_eq(p.spin_damage(), 5.0, 0.000001))
   assert_true(approx_eq(p.spin_radius(), 41.0, 0.000001))
-  assert_true(approx_eq(p.spin_omega(), 2.5, 0.000001))
+  assert_true(approx_eq(p.spin_omega(), 4.0, 0.000001))
   p.spin_level = 2
   assert_true(approx_eq(p.spin_damage(), 6.0, 0.000001))
   assert_true(approx_eq(p.spin_radius(), 45.1, 0.000001))
-  assert_true(approx_eq(p.spin_omega(), 2.75, 0.000001))
+  assert_true(approx_eq(p.spin_omega(), 4.4, 0.000001))
   p.spin_level = 3
   assert_true(approx_eq(p.spin_damage(), 7.0, 0.000001))
   assert_true(approx_eq(p.spin_radius(), 49.2, 0.000001))
-  assert_true(approx_eq(p.spin_omega(), 3.0, 0.000001))
+  assert_true(approx_eq(p.spin_omega(), 4.8, 0.000001))
   let g = Game::new()
   g.player.spin_level = 3
   g.player.spin_angle = 0.0
@@ -421,6 +421,15 @@ test "spin shot orbits player, scales with level and has hit cooldown" {
   assert_eq(g.enemies.length(), 0)
   assert_eq(g.kills, 1)
   assert_eq(g.orbs.length(), 1)
+  // Lv2 有 2 颗球，另一颗在相反方向也能命中敌人
+  let g2 = Game::new()
+  g2.player.spin_level = 2
+  g2.player.spin_angle = 0.0
+  g2.enemies.push(
+    Enemy::new(g2.player.x - g2.player.spin_radius(), g2.player.y, 100.0, 0.0),
+  )
+  g2.update_spin(0.0)
+  assert_eq(g2.enemies[0].hp, 94.0)
 }
 
 ///|
@@ -485,4 +494,12 @@ test "enemy hit flash triggers on bullet and spin hits and decays" {
   g.update_spin(0.0)
   assert_eq(g.enemies.length(), 1)
   assert_eq(g.enemies[0].hit_flash, enemy_hit_flash_time)
+}
+///|
+test "enemy spawn interval stays fixed at 2 seconds" {
+  let g = Game::new()
+  g.elapsed = 120.0
+  g.spawn_timer = 0.01
+  g.spawn_enemies(0.02)
+  assert_eq(g.spawn_timer, 2.0)
 }

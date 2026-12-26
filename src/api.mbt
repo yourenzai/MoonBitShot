@@ -76,14 +76,20 @@ pub fn bullet_data() -> Array[Double] {
 }
 
 ///|
-/// 旋转弹位置：未获得技能时返回空数组，否则为 [x, y]。
+/// 旋转弹位置：未获得技能时返回空数组，否则每个旋转弹 2 个数 [x, y]。
 #export_name("spin_bullet_data")
 pub fn spin_bullet_data() -> Array[Double] {
   let out : Array[Double] = []
   let p = game.player
-  if p.spin_level > 0 {
-    out.push(p.x + @math.cos(p.spin_angle) * p.spin_radius())
-    out.push(p.y + @math.sin(p.spin_angle) * p.spin_radius())
+  let count = p.spin_level
+  if count > 0 {
+    let radius = p.spin_radius()
+    let step_angle = 6.283185307179586 / count.to_double()
+    for k = 0; k < count; k = k + 1 {
+      let angle = p.spin_angle + step_angle * k.to_double()
+      out.push(p.x + @math.cos(angle) * radius)
+      out.push(p.y + @math.sin(angle) * radius)
+    }
   }
   out
 }
