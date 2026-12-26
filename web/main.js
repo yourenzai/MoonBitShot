@@ -521,7 +521,7 @@ function frame(now) {
     }
     if (firingNow) {
       const e = toArr(mb.enemy_data());
-      let bestSq = 250 * 250;
+      let bestSq = 375 * 375;
       let aimX = null;
       for (let i = 0; i < e.length; i += 4) {
         const dx = e[i] - p[0];

@@ -18,7 +18,7 @@ fn Projectile::new(
   vy : Double,
   damage : Double,
 ) -> Projectile {
-  { x, y, vx, vy, damage, life: 1.6, radius: 4.0, }
+  { x, y, vx, vy, damage, life: 2.0, radius: 4.0, }
 }
 
 ///|

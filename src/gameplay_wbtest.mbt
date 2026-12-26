@@ -13,6 +13,7 @@ test "player initial stats, damage, invulnerability and heal" {
   assert_eq(p.invuln, 0.0)
   assert_eq(p.radius, 12.0)
   assert_eq(p.speed, 180.0)
+  assert_eq(p.range, 375.0)
   // 第一次受伤生效并进入无敌帧
   p.take_damage(1.0)
   assert_eq(p.hp, 4.0)

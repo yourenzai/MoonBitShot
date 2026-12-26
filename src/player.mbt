@@ -39,7 +39,7 @@ fn Player::new(x : Double, y : Double) -> Player {
     damage: 10.0,
     interval: 1.0,
     cooldown: 1.0,
-    range: 250.0,
+    range: 375.0,
     level: 1,
     exp: 0,
     exp_need: 20,
