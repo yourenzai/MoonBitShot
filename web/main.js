@@ -77,17 +77,14 @@ const SLIME_FRAMES = [
 ];
 const SLIME_SPRITE_H = 30;
 
-// ---------- 绿色史莱姆精灵图 ----------
+// ---------- 绿色 / 蓝色 / 金色史莱姆精灵图 ----------
+// 三张图与红色史莱姆使用相同的 3×2 布局：上排 3 帧向左，下排 3 帧向右
 const greenSlimeSheet = new Image();
 greenSlimeSheet.src = "assets/green-slime-sheet.png";
-// 上排 2 帧向左移动，下排 2 帧向右移动
-const GREEN_SLIME_FRAMES = [
-  [132, 237, 520, 390],
-  [916, 237, 520, 390],
-  [132, 965, 520, 390],
-  [916, 965, 520, 390],
-];
-const GREEN_SLIME_SPRITE_H = 30;
+const blueSlimeSheet = new Image();
+blueSlimeSheet.src = "assets/blue-slime-sheet.png";
+const goldenSlimeSheet = new Image();
+goldenSlimeSheet.src = "assets/golden-slime-sheet.png";
 
 // ---------- 地图背景 ----------
 const mapBg = new Image();
@@ -95,6 +92,8 @@ mapBg.src = "assets/map-bg.jpg";
 // 离屏画布：用于把受击敌人精灵图按原透明度剪影染成纯白
 const hitFlashCanvas = document.createElement("canvas");
 const hitFlashCtx = hitFlashCanvas.getContext("2d");
+const tintCanvas = document.createElement("canvas");
+const tintCtx = tintCanvas.getContext("2d");
 
 function drawWhiteSprite(img, sx, sy, sw, sh, dx, dy, dw, dh) {
   const cw = Math.max(1, Math.ceil(dw));
@@ -109,6 +108,21 @@ function drawWhiteSprite(img, sx, sy, sw, sh, dx, dy, dw, dh) {
   hitFlashCtx.fillRect(0, 0, dw, dh);
   hitFlashCtx.globalCompositeOperation = "source-over";
   ctx.drawImage(hitFlashCanvas, 0, 0, dw, dh, dx, dy, dw, dh);
+}
+
+function drawTintedSprite(img, sx, sy, sw, sh, dx, dy, dw, dh, color) {
+  const cw = Math.max(1, Math.ceil(dw));
+  const ch = Math.max(1, Math.ceil(dh));
+  if (tintCanvas.width !== cw) tintCanvas.width = cw;
+  if (tintCanvas.height !== ch) tintCanvas.height = ch;
+  tintCtx.globalCompositeOperation = "source-over";
+  tintCtx.clearRect(0, 0, cw, ch);
+  tintCtx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
+  tintCtx.globalCompositeOperation = "source-atop";
+  tintCtx.fillStyle = color;
+  tintCtx.fillRect(0, 0, dw, dh);
+  tintCtx.globalCompositeOperation = "source-over";
+  ctx.drawImage(tintCanvas, 0, 0, dw, dh, dx, dy, dw, dh);
 }
 
 // ---------- 键盘 ----------
@@ -129,8 +143,27 @@ addEventListener("keydown", (e) => {
   }
 });
 addEventListener("keyup", (e) => keys.delete(e.key));
-addEventListener("blur", () => keys.clear());
+addEventListener("blur", () => {
+  keys.clear();
+  mouseActive = false;
+});
 const held = (list) => list.some((k) => keys.has(k));
+
+// ---------- 鼠标瞄准 ----------
+// 鼠标在页面内时朝鼠标方向射击；离开页面或失焦时回到自动瞄准。
+let mouseActive = false;
+let mouseX = 0;
+let mouseY = 0;
+addEventListener("mousemove", (e) => {
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+  mouseX = ((e.clientX - rect.left) / rect.width) * W;
+  mouseY = ((e.clientY - rect.top) / rect.height) * H;
+  mouseActive = true;
+});
+document.addEventListener("mouseleave", () => {
+  mouseActive = false;
+});
 
 // ---------- HUD ----------
 const el = {
@@ -143,6 +176,9 @@ const el = {
   kills: document.getElementById("kills"),
   levelup: document.getElementById("levelup"),
   choices: document.getElementById("choices"),
+  reward: document.getElementById("reward"),
+  rewardName: document.getElementById("reward-name"),
+  rewardBtn: document.getElementById("reward-btn"),
   gameover: document.getElementById("gameover"),
   result: document.getElementById("result"),
   paused: document.getElementById("paused"),
@@ -197,12 +233,27 @@ function choose(idx) {
   last = performance.now();
 }
 
+function showReward() {
+  el.rewardName.textContent = mb.reward_text();
+  el.reward.classList.remove("hidden");
+  state = "reward";
+}
+
+function closeReward() {
+  if (state !== "reward") return;
+  mb.clear_reward();
+  el.reward.classList.add("hidden");
+  state = "playing";
+  last = performance.now();
+}
+
 // ---------- 重开 ----------
 function startGame() {
   seed = (seed * 16807 + 11) % 0x7fffffff;
   mb.reset(seed);
   state = "playing";
   el.levelup.classList.add("hidden");
+  el.reward.classList.add("hidden");
   el.gameover.classList.add("hidden");
   el.paused.classList.add("hidden");
   el.choices.innerHTML = "";
@@ -231,6 +282,37 @@ function drawShadow(x, y, rx, ry) {
   ctx.fillStyle = "rgba(0, 0, 0, 0.42)";
   ctx.beginPath();
   ctx.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawAimArrow(playerState, protectedNow, now) {
+  if (!mouseActive || state !== "playing") return;
+  const x = playerState[0];
+  const y = playerState[1];
+  const dx = mouseX - x;
+  const dy = mouseY - y;
+  const len = Math.hypot(dx, dy);
+  if (len < 8) return;
+  const angle = Math.atan2(dy, dx);
+  const dist = protectedNow ? 44 : 30;
+  const pulse = 1 + 0.08 * Math.sin(now / 120);
+  ctx.save();
+  ctx.translate(x + Math.cos(angle) * dist, y + Math.sin(angle) * dist);
+  ctx.rotate(angle);
+  ctx.scale(pulse, pulse);
+  ctx.shadowColor = "#ffd166";
+  ctx.shadowBlur = 12;
+  ctx.fillStyle = "#ffd166";
+  ctx.strokeStyle = "rgba(0, 0, 0, 0.35)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(10, 0);
+  ctx.lineTo(-6, -7);
+  ctx.lineTo(-2.5, 0);
+  ctx.lineTo(-6, 7);
+  ctx.closePath();
+  ctx.stroke();
   ctx.fill();
   ctx.restore();
 }
@@ -353,11 +435,22 @@ function drawEnemies(data, flashData, elapsed, playerX) {
     const r = data[i + 2];
     const kind = data[i + 3];
     const isFlashing = flashData[i / 4] > 0;
-    const shadowScale = kind === 1 ? 3 : 1;
+    const shadowScale = kind === 1 ? 3 : kind === 4 ? 2 : 1;
     drawShadow(x, y + 15 * shadowScale, 17.4 * shadowScale, 6 * shadowScale);
-    if (kind === 0 || kind === 1) {
-      if (slimeSheet.complete && slimeSheet.naturalWidth > 0) {
-        const scale = kind === 1 ? 3 : 1;
+    if (kind >= 0 && kind <= 5) {
+      let sheet = slimeSheet;
+      let scale = 1;
+      if (kind === 2) {
+        sheet = greenSlimeSheet;
+      } else if (kind === 3) {
+        sheet = blueSlimeSheet;
+      } else if (kind === 4) {
+        sheet = goldenSlimeSheet;
+        scale = 2;
+      } else if (kind === 1) {
+        scale = 3;
+      }
+      if (sheet.complete && sheet.naturalWidth > 0) {
         // 上排 3 帧向左移动，下排 3 帧向右移动
         const rowBase = x > playerX ? 0 : 3;
         const frameInRow = (Math.floor(elapsed * 10) + i / 4) % 3;
@@ -366,9 +459,32 @@ function drawEnemies(data, flashData, elapsed, playerX) {
         const dh = SLIME_SPRITE_H * scale;
         const dw = (dh * sw) / sh;
         if (isFlashing) {
-          drawWhiteSprite(slimeSheet, sx, sy, sw, sh, x - dw / 2, y - dh / 2, dw, dh);
+          drawWhiteSprite(sheet, sx, sy, sw, sh, x - dw / 2, y - dh / 2, dw, dh);
+        } else if (kind === 5) {
+          ctx.save();
+          ctx.shadowColor = "#dbe7ff";
+          ctx.shadowBlur = 14;
+          drawTintedSprite(
+            slimeSheet,
+            sx,
+            sy,
+            sw,
+            sh,
+            x - dw / 2,
+            y - dh / 2,
+            dw,
+            dh,
+            "rgba(205, 218, 238, 0.78)",
+          );
+          ctx.restore();
+        } else if (kind === 3 || kind === 4) {
+          ctx.save();
+          ctx.shadowColor = kind === 3 ? "#4aa3ff" : "#ffd166";
+          ctx.shadowBlur = kind === 3 ? 10 : 18;
+          ctx.drawImage(sheet, sx, sy, sw, sh, x - dw / 2, y - dh / 2, dw, dh);
+          ctx.restore();
         } else {
-          ctx.drawImage(slimeSheet, sx, sy, sw, sh, x - dw / 2, y - dh / 2, dw, dh);
+          ctx.drawImage(sheet, sx, sy, sw, sh, x - dw / 2, y - dh / 2, dw, dh);
         }
       } else if (kind === 1) {
         // 图片加载完成前的兜底：大史莱姆红色正方形
@@ -378,46 +494,7 @@ function drawEnemies(data, flashData, elapsed, playerX) {
           circle(x - r / 3, y - r / 4, r / 6, "#2b0d0f");
           circle(x + r / 3, y - r / 4, r / 6, "#2b0d0f");
         }
-      } else {
-        circle(x, y, r, isFlashing ? "#ffffff" : "#e5484d");
-        if (!isFlashing) {
-          circle(x - 4, y - 3, 2, "#2b0d0f");
-          circle(x + 4, y - 3, 2, "#2b0d0f");
-        }
-      }
-    } else if (kind === 2) {
-      if (greenSlimeSheet.complete && greenSlimeSheet.naturalWidth > 0) {
-        const rowBase = x > playerX ? 0 : 2;
-        const frameInRow = (Math.floor(elapsed * 10) + i / 4) % 2;
-        const [sx, sy, sw, sh] = GREEN_SLIME_FRAMES[rowBase + frameInRow];
-        const dh = GREEN_SLIME_SPRITE_H;
-        const dw = (dh * sw) / sh;
-        if (isFlashing) {
-          drawWhiteSprite(
-            greenSlimeSheet,
-            sx,
-            sy,
-            sw,
-            sh,
-            x - dw / 2,
-            y - dh / 2,
-            dw,
-            dh,
-          );
-        } else {
-          ctx.drawImage(
-            greenSlimeSheet,
-            sx,
-            sy,
-            sw,
-            sh,
-            x - dw / 2,
-            y - dh / 2,
-            dw,
-            dh,
-          );
-        }
-      } else {
+      } else if (kind === 2) {
         // 图片加载完成前的兜底：绿色三角形
         ctx.beginPath();
         ctx.moveTo(x, y - r);
@@ -429,6 +506,30 @@ function drawEnemies(data, flashData, elapsed, playerX) {
         if (!isFlashing) {
           circle(x - r / 3, y + r / 6, r / 6, "#0b1f10");
           circle(x + r / 3, y + r / 6, r / 6, "#0b1f10");
+        }
+      } else if (kind === 3) {
+        circle(x, y, r, isFlashing ? "#ffffff" : "#3b9cff");
+        if (!isFlashing) {
+          circle(x - 4, y - 3, 2, "#06233f");
+          circle(x + 4, y - 3, 2, "#06233f");
+        }
+      } else if (kind === 4) {
+        circle(x, y, r, isFlashing ? "#ffffff" : "#f0c040");
+        if (!isFlashing) {
+          circle(x - 8, y - 4, 3, "#3b2a00");
+          circle(x + 8, y - 4, 3, "#3b2a00");
+        }
+      } else if (kind === 5) {
+        circle(x, y, r, isFlashing ? "#ffffff" : "#cfd8e8");
+        if (!isFlashing) {
+          circle(x - 4, y - 3, 2, "#3b4250");
+          circle(x + 4, y - 3, 2, "#3b4250");
+        }
+      } else {
+        circle(x, y, r, isFlashing ? "#ffffff" : "#e5484d");
+        if (!isFlashing) {
+          circle(x - 4, y - 3, 2, "#2b0d0f");
+          circle(x + 4, y - 3, 2, "#2b0d0f");
         }
       }
     } else {
@@ -467,6 +568,19 @@ function drawSpinBullet(data) {
   }
 }
 
+function drawEnemyBullets(data) {
+  for (let i = 0; i < data.length; i += 2) {
+    const x = data[i];
+    const y = data[i + 1];
+    ctx.save();
+    ctx.shadowColor = "#4aa3ff";
+    ctx.shadowBlur = 16;
+    circle(x, y, 6, "#4aa3ff");
+    ctx.restore();
+    circle(x, y, 3, "#d6f0ff");
+  }
+}
+
 function drawOrbs(data) {
   for (let i = 0; i < data.length; i += 2) {
     const x = data[i];
@@ -487,13 +601,17 @@ function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.05);
   last = now;
 
+  mb.set_mouse_aim(mouseX, mouseY, mouseActive);
+
   if (state === "playing") {
     const up = held(UP);
     const down = held(DOWN);
     const left = held(LEFT);
     const right = held(RIGHT);
     mb.step(dt, up, down, left, right);
-    if (mb.is_level_up()) {
+    if (mb.has_reward()) {
+      showReward();
+    } else if (mb.is_level_up()) {
       showChoices();
     } else if (mb.is_game_over()) {
       state = "gameover";
@@ -515,6 +633,11 @@ function frame(now) {
     }
 
     const p = toArr(mb.player_state());
+    // 鼠标瞄准时角色始终朝向鼠标左右方向；否则使用移动/自动瞄准方向
+    if (mouseActive) {
+      if (mouseX < p[0]) facing = "left";
+      else if (mouseX > p[0]) facing = "right";
+    }
     const bullets = toArr(mb.bullet_data());
     let firingNow = false;
     for (let i = 0; i < bullets.length; i += 2) {
@@ -531,7 +654,7 @@ function frame(now) {
     if (fireTimer > 0) {
       fireTimer = Math.max(0, fireTimer - dt);
     }
-    if (firingNow) {
+    if (firingNow && !mouseActive) {
       const e = toArr(mb.enemy_data());
       let bestSq = 375 * 375;
       let aimX = null;
@@ -555,8 +678,10 @@ function frame(now) {
   drawField();
   drawOrbs(toArr(mb.orb_data()));
   drawEnemies(toArr(mb.enemy_data()), toArr(mb.enemy_flash_data()), playerState[7], playerState[0]);
+  drawEnemyBullets(toArr(mb.enemy_bullet_data()));
   drawBullets(toArr(mb.bullet_data()));
   drawPlayer(playerState, protectedNow, now);
+  drawAimArrow(playerState, protectedNow, now);
   drawSpinBullet(toArr(mb.spin_bullet_data()));
   updateHud();
 
@@ -577,9 +702,12 @@ Promise.all([
   waitForImage(playerIdleRight),
   waitForImage(slimeSheet),
   waitForImage(greenSlimeSheet),
+  waitForImage(blueSlimeSheet),
+  waitForImage(goldenSlimeSheet),
   waitForImage(mapBg),
 ]).then(() => {
   el.restart.addEventListener("click", restart);
+  el.rewardBtn.addEventListener("click", closeReward);
   startGame();
   requestAnimationFrame(frame);
 });

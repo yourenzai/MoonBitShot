@@ -27,7 +27,7 @@
   </style>
 </head>
 <body>
-  <canvas id="c" width="1000" height="560"></canvas>
+  <canvas id="c" width="1000" height="744"></canvas>
   <p>MoonBitShot 角色与史莱姆动画预览</p>
   <script>
     const canvas = document.getElementById("c");
@@ -44,6 +44,10 @@
     slimeSheet.src = "assets/slime-sheet.png";
     const greenSlimeSheet = new Image();
     greenSlimeSheet.src = "assets/green-slime-sheet.png";
+    const blueSlimeSheet = new Image();
+    blueSlimeSheet.src = "assets/blue-slime-sheet.png";
+    const goldenSlimeSheet = new Image();
+    goldenSlimeSheet.src = "assets/golden-slime-sheet.png";
 
     const SLIME_FRAMES = [
       [180, 227, 320, 280],
@@ -53,15 +57,8 @@
       [633, 672, 320, 280],
       [1068, 672, 320, 280],
     ];
-    const GREEN_SLIME_FRAMES = [
-      [132, 237, 520, 390],
-      [916, 237, 520, 390],
-      [132, 965, 520, 390],
-      [916, 965, 520, 390],
-    ];
-
     const COLS = 5;
-    const ROWS = 3;
+    const ROWS = 4;
     const CELL_W = 200;
     const CELL_H = 186;
 
@@ -122,9 +119,21 @@
     }
 
     function drawGreenSlime(cx, cy, idx, height = 54) {
-      const [sx, sy, sw, sh] = GREEN_SLIME_FRAMES[idx];
+      const [sx, sy, sw, sh] = SLIME_FRAMES[idx];
       const dw = (height * sw) / sh;
       ctx.drawImage(greenSlimeSheet, sx, sy, sw, sh, cx - dw / 2, cy - height / 2, dw, height);
+    }
+
+    function drawBlueSlime(cx, cy, idx, height = 54) {
+      const [sx, sy, sw, sh] = SLIME_FRAMES[idx];
+      const dw = (height * sw) / sh;
+      ctx.drawImage(blueSlimeSheet, sx, sy, sw, sh, cx - dw / 2, cy - height / 2, dw, height);
+    }
+
+    function drawGoldenSlime(cx, cy, idx, height = 86) {
+      const [sx, sy, sw, sh] = SLIME_FRAMES[idx];
+      const dw = (height * sw) / sh;
+      ctx.drawImage(goldenSlimeSheet, sx, sy, sw, sh, cx - dw / 2, cy - height / 2, dw, height);
     }
 
     function frame(now) {
@@ -135,7 +144,7 @@
       const walkFrame = Math.floor(t * 10) % 3;
       const fireFrame = Math.floor(t * 8) % 2;
       const slimeFrame = Math.floor(t * 8) % 3;
-      const greenSlimeFrame = Math.floor(t * 10) % 2;
+      const greenSlimeFrame = Math.floor(t * 10) % 3;
 
       let p = panel(0, "玩家待机");
       drawIdle(p.cx, p.cy);
@@ -182,7 +191,19 @@
       drawGreenSlime(p.cx, p.cy, greenSlimeFrame);
 
       p = panel(14, "绿色史莱姆向右移动");
-      drawGreenSlime(p.cx, p.cy, 2 + greenSlimeFrame);
+      drawGreenSlime(p.cx, p.cy, 3 + greenSlimeFrame);
+
+      p = panel(15, "蓝色史莱姆向左移动");
+      drawBlueSlime(p.cx, p.cy, greenSlimeFrame);
+
+      p = panel(16, "蓝色史莱姆向右移动");
+      drawBlueSlime(p.cx, p.cy, 3 + greenSlimeFrame);
+
+      p = panel(17, "金色史莱姆向左移动");
+      drawGoldenSlime(p.cx, p.cy, greenSlimeFrame);
+
+      p = panel(18, "金色史莱姆向右移动");
+      drawGoldenSlime(p.cx, p.cy, 3 + greenSlimeFrame);
 
       requestAnimationFrame(frame);
     }
@@ -193,6 +214,8 @@
       new Promise((r) => playerIdleRight.complete ? r() : (playerIdleRight.onload = r)),
       new Promise((r) => slimeSheet.complete ? r() : (slimeSheet.onload = r)),
       new Promise((r) => greenSlimeSheet.complete ? r() : (greenSlimeSheet.onload = r)),
+      new Promise((r) => blueSlimeSheet.complete ? r() : (blueSlimeSheet.onload = r)),
+      new Promise((r) => goldenSlimeSheet.complete ? r() : (goldenSlimeSheet.onload = r)),
     ]).then(() => requestAnimationFrame(frame));
   </script>
 </body>

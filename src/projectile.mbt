@@ -53,3 +53,42 @@ fn hits(
   let r = a_r + b_r
   dx * dx + dy * dy <= r * r
 }
+///|
+/// 敌方远程弹幕（蓝色史莱姆使用）。
+priv struct EnemyBullet {
+  mut x : Double
+  mut y : Double
+  vx : Double
+  vy : Double
+  damage : Double
+  mut life : Double
+  radius : Double
+}
+
+///|
+fn EnemyBullet::new(
+  x : Double,
+  y : Double,
+  vx : Double,
+  vy : Double,
+  damage : Double,
+) -> EnemyBullet {
+  { x, y, vx, vy, damage, life: 4.0, radius: 5.0 }
+}
+
+///|
+fn EnemyBullet::update(self : EnemyBullet, dt : Double) -> Unit {
+  self.x = self.x + self.vx * dt
+  self.y = self.y + self.vy * dt
+  self.life = self.life - dt
+}
+
+///|
+fn EnemyBullet::is_dead(self : EnemyBullet) -> Bool {
+  self.life <= 0.0 ||
+  self.x < -30.0 ||
+  self.y < -30.0 ||
+  self.x > field_w + 30.0 ||
+  self.y > field_h + 30.0
+}
+

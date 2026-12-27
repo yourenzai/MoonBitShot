@@ -15,7 +15,7 @@ let spin_bullet_radius : Double = 5.0
 let spin_hit_cooldown : Double = 0.5
 
 ///|
-/// 自动攻击：找范围内最近的敌人，朝它发射子弹。
+/// 自动攻击：鼠标在页面内时朝鼠标方向射击，鼠标离开页面时自动锁定范围内最近的敌人。
 /// 获得三连发后三颗子弹从玩家身体依次射出、沿直线排列；
 /// 获得散弹后每次攻击发射五颗扇形子弹，攻击间隔不变。
 fn Game::update_weapon(self : Game, dt : Double) -> Unit {
@@ -24,24 +24,31 @@ fn Game::update_weapon(self : Game, dt : Double) -> Unit {
   if p.cooldown > 0.0 {
     return
   }
-  let mut best = -1
-  let mut best_sq = p.range * p.range
-  for i = 0; i < self.enemies.length(); i = i + 1 {
-    let e = self.enemies[i]
-    let dx = e.x - p.x
-    let dy = e.y - p.y
-    let sq = dx * dx + dy * dy
-    if sq < best_sq {
-      best_sq = sq
-      best = i
+  let mut dx = 0.0
+  let mut dy = 0.0
+  if self.aim_active {
+    dx = self.aim_x - p.x
+    dy = self.aim_y - p.y
+  } else {
+    let mut best = -1
+    let mut best_sq = p.range * p.range
+    for i = 0; i < self.enemies.length(); i = i + 1 {
+      let e = self.enemies[i]
+      let ex = e.x - p.x
+      let ey = e.y - p.y
+      let sq = ex * ex + ey * ey
+      if sq < best_sq {
+        best_sq = sq
+        best = i
+      }
     }
+    if best < 0 {
+      return
+    }
+    let e = self.enemies[best]
+    dx = e.x - p.x
+    dy = e.y - p.y
   }
-  if best < 0 {
-    return
-  }
-  let e = self.enemies[best]
-  let dx = e.x - p.x
-  let dy = e.y - p.y
   let len = (dx * dx + dy * dy).sqrt()
   if len < 0.0001 {
     return
@@ -133,12 +140,7 @@ fn Game::update_spin(self : Game, dt : Double) -> Unit {
       if hit {
         e.spin_cooldown = spin_hit_cooldown
         if e.take_damage(damage) {
-          ignore(self.enemies.remove(i))
-          self.kills = self.kills + 1
-          self.orbs.push(Orb::new(e.x, e.y, e.exp_value))
-          if self.player.heal_on_kill && self.rng.below(100) < 2 {
-            self.player.heal(1.0)
-          }
+          self.kill_enemy(i)
         }
       }
     }

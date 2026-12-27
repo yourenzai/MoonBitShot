@@ -12,6 +12,7 @@ priv struct Game {
   enemies : Array[Enemy]
   bullets : Array[Projectile]
   pending_bullets : Array[PendingBullet]
+  enemy_bullets : Array[EnemyBullet]
   orbs : Array[Orb]
   mut rng : Rng
   mut elapsed : Double
@@ -19,6 +20,11 @@ priv struct Game {
   mut spawn_timer : Double
   mut is_level_up : Bool
   mut is_game_over : Bool
+  mut has_reward : Bool
+  mut reward_text : String
+  mut aim_active : Bool
+  mut aim_x : Double
+  mut aim_y : Double
   choices : Array[Upgrade]
 }
 
@@ -29,6 +35,7 @@ fn Game::new() -> Game {
     enemies: [],
     bullets: [],
     pending_bullets: [],
+    enemy_bullets: [],
     orbs: [],
     rng: Rng::new(20261210),
     elapsed: 0.0,
@@ -36,6 +43,11 @@ fn Game::new() -> Game {
     spawn_timer: 0.0,
     is_level_up: false,
     is_game_over: false,
+    has_reward: false,
+    reward_text: "",
+    aim_active: false,
+    aim_x: 0.0,
+    aim_y: 0.0,
     choices: [],
   }
 }
@@ -50,6 +62,7 @@ fn Game::reset(self : Game, seed : Int32) -> Unit {
   self.enemies.clear()
   self.bullets.clear()
   self.pending_bullets.clear()
+  self.enemy_bullets.clear()
   self.orbs.clear()
   self.rng = Rng::new(seed)
   self.elapsed = 0.0
@@ -57,6 +70,11 @@ fn Game::reset(self : Game, seed : Int32) -> Unit {
   self.spawn_timer = 0.0
   self.is_level_up = false
   self.is_game_over = false
+  self.has_reward = false
+  self.reward_text = ""
+  self.aim_active = false
+  self.aim_x = 0.0
+  self.aim_y = 0.0
   self.choices.clear()
 }
 
@@ -92,6 +110,7 @@ fn Game::step(
   self.update_pending_bullets(dt)
   self.update_bullets(dt)
   self.update_spin(dt)
+  self.update_enemy_bullets(dt)
   self.update_orbs(dt)
   if self.player.hp <= 0.0 {
     self.is_game_over = true
@@ -120,6 +139,18 @@ fn Game::spawn_enemies(self : Game, dt : Double) -> Unit {
   if self.rng.below(5) == 0 {
     self.spawn_enemy_at_edge(GreenSlime, hp)
   }
+  // 每次刷怪有 20% 概率额外生成一只蓝色史莱姆。
+  if self.rng.below(5) == 0 {
+    self.spawn_enemy_at_edge(BlueSlime, hp)
+  }
+  // 每次刷怪有 5% 概率生成奖励怪（金色/银色二选一）；场上已有奖励怪时不刷新。
+  if !self.has_reward_enemy() && self.rng.below(100) < 5 {
+    if self.rng.below(2) == 0 {
+      self.spawn_enemy_at_edge(GoldenSlime, hp)
+    } else {
+      self.spawn_enemy_at_edge(SilverSlime, hp)
+    }
+  }
 }
 
 ///|
@@ -133,6 +164,9 @@ fn Game::spawn_enemy_at_edge(
     Slime => slime_radius
     BigSlime => slime_radius * 3.0
     GreenSlime => slime_radius
+    BlueSlime => slime_radius
+    GoldenSlime => golden_radius
+    SilverSlime => slime_radius
   }
   let angle = self.rng.range(0.0, 6.283185307)
   let dist = 480.0
@@ -155,13 +189,72 @@ fn Game::spawn_enemy_at_edge(
     Slime => self.enemies.push(Enemy::new(x, y, hp, slime_speed))
     BigSlime => self.enemies.push(Enemy::new_big(x, y, hp))
     GreenSlime => self.enemies.push(Enemy::new_green_slime(x, y, hp))
+    BlueSlime => self.enemies.push(Enemy::new_blue_slime(x, y, hp))
+    GoldenSlime => self.enemies.push(Enemy::new_golden(x, y, hp))
+    SilverSlime => self.enemies.push(Enemy::new_silver(x, y, hp))
   }
 }
 
 ///|
 fn Game::update_enemies(self : Game, dt : Double) -> Unit {
+  let p = self.player
   for i = 0; i < self.enemies.length(); i = i + 1 {
-    self.enemies[i].update(dt, self.player)
+    let e = self.enemies[i]
+    e.update(dt, p)
+    if e.kind is BlueSlime {
+      e.shoot_cooldown = e.shoot_cooldown - dt
+      if e.shoot_cooldown <= 0.0 {
+        e.shoot_cooldown = blue_fire_interval
+        let dx = p.x - e.x
+        let dy = p.y - e.y
+        let len = (dx * dx + dy * dy).sqrt()
+        if len > 0.0001 {
+          self.enemy_bullets.push(
+            EnemyBullet::new(
+              e.x,
+              e.y,
+              dx / len * blue_bullet_speed,
+              dy / len * blue_bullet_speed,
+              e.damage,
+            ),
+          )
+        }
+      }
+    } else if e.kind is GoldenSlime {
+      // 金色史莱姆不追玩家，只在地图内随机乱串并撞墙反弹。
+      e.wander_timer = e.wander_timer - dt
+      if e.wander_timer <= 0.0 {
+        e.wander_timer = self.rng.range(0.6, 1.8)
+        let angle = self.rng.range(0.0, 6.283185307)
+        e.wander_dx = @math.cos(angle)
+        e.wander_dy = @math.sin(angle)
+      }
+      let margin = e.radius
+      let mut nx = e.x + e.wander_dx * e.speed * dt
+      let mut ny = e.y + e.wander_dy * e.speed * dt
+      if nx < margin || nx > field_w - margin {
+        e.wander_dx = -e.wander_dx
+        nx = e.x + e.wander_dx * e.speed * dt
+      }
+      if ny < margin || ny > field_h - margin {
+        e.wander_dy = -e.wander_dy
+        ny = e.y + e.wander_dy * e.speed * dt
+      }
+      if nx < margin {
+        nx = margin
+      }
+      if nx > field_w - margin {
+        nx = field_w - margin
+      }
+      if ny < margin {
+        ny = margin
+      }
+      if ny > field_h - margin {
+        ny = field_h - margin
+      }
+      e.x = nx
+      e.y = ny
+    }
   }
 }
 
@@ -179,12 +272,7 @@ fn Game::update_bullets(self : Game, dt : Double) -> Unit {
       if hits(b.x, b.y, b.radius, e.x, e.y, e.radius) {
         remove_bullet = true
         if e.take_damage(b.damage) {
-          ignore(self.enemies.remove(j))
-          self.kills = self.kills + 1
-          self.orbs.push(Orb::new(e.x, e.y, e.exp_value))
-          if self.player.heal_on_kill && self.rng.below(100) < 2 {
-            self.player.heal(1.0)
-          }
+          self.kill_enemy(j)
         }
       }
       j = j - 1
@@ -298,4 +386,93 @@ fn Game::choose(self : Game, idx : Int32) -> Unit {
   self.choices[idx].apply(self.player)
   self.choices.clear()
   self.is_level_up = false
+}
+///|
+/// 击杀一个敌人：移除、统计、掉经验；金色史莱姆额外触发随机技能奖励。
+fn Game::kill_enemy(self : Game, index : Int32) -> Unit {
+  let e = self.enemies[index]
+  ignore(self.enemies.remove(index))
+  self.kills = self.kills + 1
+  if e.exp_value > 0 {
+    self.orbs.push(Orb::new(e.x, e.y, e.exp_value))
+  }
+  if e.kind is GoldenSlime {
+    self.grant_reward()
+  }
+  if self.player.heal_on_kill && self.rng.below(100) < 2 {
+    self.player.heal(1.0)
+  }
+}
+
+///|
+/// 场上是否已经存在奖励怪（金色史莱姆）。
+fn Game::has_reward_enemy(self : Game) -> Bool {
+  let mut found = false
+  for i = 0; i < self.enemies.length(); i = i + 1 {
+    let kind = self.enemies[i].kind_id()
+    if kind == 4 || kind == 5 {
+      found = true
+    }
+  }
+  found
+}
+
+///|
+/// 金色史莱姆奖励：从当前可获得的强化里随机选一个并直接应用。
+fn Game::grant_reward(self : Game) -> Unit {
+  let p = self.player
+  let pool : Array[Upgrade] = []
+  if p.attack_level < 3 {
+    pool.push(Upgrade::AttackUp)
+  }
+  if !p.heal_on_kill {
+    pool.push(Upgrade::HpUp)
+  }
+  if p.haste_level < 3 {
+    pool.push(Upgrade::HasteUp)
+  }
+  if p.spin_level < 3 {
+    pool.push(Upgrade::SpinShot)
+  }
+  if !p.damage_protection {
+    pool.push(Upgrade::DamageProtection)
+  }
+  if p.max_hp_level < 5 {
+    pool.push(Upgrade::MaxHpUp)
+  }
+  if !p.triple_shot {
+    pool.push(Upgrade::TripleShot)
+  }
+  if !p.scatter_shot {
+    pool.push(Upgrade::ScatterShot)
+  }
+  if pool.length() == 0 {
+    self.reward_text = "强化已全部满级"
+  } else {
+    let up = pool[self.rng.below(pool.length())]
+    let text = up.name(p)
+    up.apply(p)
+    self.reward_text = text
+  }
+  self.has_reward = true
+}
+
+///|
+/// 更新蓝色史莱姆的远程弹幕：命中玩家或出界后移除。
+fn Game::update_enemy_bullets(self : Game, dt : Double) -> Unit {
+  let p = self.player
+  let mut i = self.enemy_bullets.length() - 1
+  while i >= 0 {
+    let b = self.enemy_bullets[i]
+    b.update(dt)
+    let mut remove = b.is_dead()
+    if !remove && hits(b.x, b.y, b.radius, p.x, p.y, p.radius) {
+      remove = true
+      p.take_damage(b.damage)
+    }
+    if remove {
+      ignore(self.enemy_bullets.remove(i))
+    }
+    i = i - 1
+  }
 }

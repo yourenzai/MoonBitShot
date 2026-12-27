@@ -337,6 +337,9 @@ test "game reset restores initial state" {
   g.enemies.push(Enemy::new(0.0, 0.0, 20.0, 39.0))
   g.bullets.push(Projectile::new(0.0, 0.0, 1.0, 0.0, 10.0))
   g.pending_bullets.push({ delay: 0.1, vx: 1.0, vy: 0.0, damage: 10.0, })
+  g.enemy_bullets.push(EnemyBullet::new(0.0, 0.0, 0.0, 0.0, 1.0))
+  g.has_reward = true
+  g.reward_text = "测试奖励"
   g.orbs.push(Orb::new(0.0, 0.0, 5))
   g.choices.push(Upgrade::AttackUp)
   g.elapsed = 30.0
@@ -369,6 +372,9 @@ test "game reset restores initial state" {
   assert_eq(g.enemies.length(), 0)
   assert_eq(g.bullets.length(), 0)
   assert_eq(g.pending_bullets.length(), 0)
+  assert_eq(g.enemy_bullets.length(), 0)
+  assert_false(g.has_reward)
+  assert_eq(g.reward_text, "")
   assert_eq(g.orbs.length(), 0)
   assert_eq(g.choices.length(), 0)
   assert_eq(g.elapsed, 0.0)
@@ -502,4 +508,111 @@ test "enemy spawn interval stays fixed at 2 seconds" {
   g.spawn_timer = 0.01
   g.spawn_enemies(0.02)
   assert_eq(g.spawn_timer, 2.0)
+}
+///|
+test "blue slime stats and ranged attack" {
+  let blue = Enemy::new_blue_slime(0.0, 0.0, 20.0)
+  assert_eq(blue.hp, 20.0)
+  assert_eq(blue.speed, 19.5)
+  assert_eq(blue.damage, 1.0)
+  assert_eq(blue.exp_value, 5)
+  assert_eq(blue.radius, 15.0)
+  assert_eq(blue.kind_id(), 3)
+  let g = Game::new()
+  g.spawn_timer = 999.0
+  g.enemies.push(Enemy::new_blue_slime(g.player.x + 200.0, g.player.y, 20.0))
+  g.enemies[0].shoot_cooldown = 0.0
+  g.update_enemies(0.0)
+  assert_eq(g.enemy_bullets.length(), 1)
+  assert_true(g.enemy_bullets[0].vx < 0.0)
+  // 弹幕命中玩家扣血
+  g.enemy_bullets.clear()
+  g.player.hp = 5.0
+  g.player.invuln = 0.0
+  g.player.protection_left = 0.0
+  g.enemy_bullets.push(EnemyBullet::new(g.player.x, g.player.y, 0.0, 0.0, 1.0))
+  g.update_enemy_bullets(0.0)
+  assert_eq(g.player.hp, 4.0)
+  assert_eq(g.enemy_bullets.length(), 0)
+}
+
+///|
+test "golden slime stats, field guard and kill reward" {
+  let golden = Enemy::new_golden(0.0, 0.0, 20.0)
+  assert_eq(golden.hp, 120.0)
+  assert_eq(golden.speed, 39.0)
+  assert_eq(golden.exp_value, 0)
+  assert_eq(golden.radius, 36.0)
+  assert_eq(golden.kind_id(), 4)
+  let g = Game::new()
+  g.enemies.push(Enemy::new_golden(g.player.x + 1.0, g.player.y, 20.0))
+  assert_true(g.has_reward_enemy())
+  g.bullets.push(Projectile::new(g.player.x, g.player.y, 0.0, 0.0, 999.0))
+  g.update_bullets(0.0)
+  assert_eq(g.kills, 1)
+  assert_true(g.has_reward)
+  assert_true(g.reward_text.length() > 0)
+  assert_eq(g.orbs.length(), 0)
+  assert_false(g.has_reward_enemy())
+}
+///|
+test "golden slime wanders and does not attack player" {
+  let g = Game::new()
+  g.spawn_timer = 999.0
+  g.player.hp = 5.0
+  g.player.invuln = 0.0
+  g.enemies.push(Enemy::new_golden(g.player.x, g.player.y, 20.0))
+  let start_x = g.enemies[0].x
+  let start_y = g.enemies[0].y
+  g.update_enemies(0.1)
+  // 贴着脸也不会造成接触伤害
+  assert_eq(g.player.hp, 5.0)
+  let moved = (g.enemies[0].x - start_x).abs() + (g.enemies[0].y - start_y).abs()
+  assert_true(moved > 0.1)
+}
+///|
+test "silver slime stats, contact damage and large exp reward" {
+  let silver = Enemy::new_silver(0.0, 0.0, 20.0)
+  assert_eq(silver.hp, 60.0)
+  assert_eq(silver.speed, 39.0)
+  assert_eq(silver.damage, 1.0)
+  assert_eq(silver.exp_value, 50)
+  assert_eq(silver.radius, 15.0)
+  assert_eq(silver.kind_id(), 5)
+  // 银色史莱姆会主动追击并造成接触伤害
+  let p = Player::new(100.0, 100.0)
+  let s = Enemy::new_silver(115.0, 100.0, 20.0)
+  s.update(0.1, p)
+  assert_eq(p.hp, 4.0)
+  // 击杀后掉落 50 点经验球
+  let g = Game::new()
+  g.enemies.push(Enemy::new_silver(g.player.x + 1.0, g.player.y, 20.0))
+  assert_true(g.has_reward_enemy())
+  g.bullets.push(Projectile::new(g.player.x, g.player.y, 0.0, 0.0, 100.0))
+  g.update_bullets(0.0)
+  assert_eq(g.kills, 1)
+  assert_eq(g.orbs.length(), 1)
+  assert_eq(g.orbs[0].value, 50)
+  assert_false(g.has_reward)
+}
+
+///|
+test "mouse aim fires toward cursor and falls back to auto aim" {
+  let g = Game::new()
+  g.spawn_timer = 999.0
+  g.player.cooldown = 0.0
+  g.aim_active = true
+  g.aim_x = g.player.x + 100.0
+  g.aim_y = g.player.y - 50.0
+  g.update_weapon(0.0)
+  assert_eq(g.bullets.length(), 1)
+  assert_true(g.bullets[0].vx > 0.0)
+  assert_true(g.bullets[0].vy < 0.0)
+  // 关闭鼠标瞄准且没有敌人时不开火
+  let g2 = Game::new()
+  g2.spawn_timer = 999.0
+  g2.player.cooldown = 0.0
+  g2.aim_active = false
+  g2.update_weapon(0.0)
+  assert_eq(g2.bullets.length(), 0)
 }

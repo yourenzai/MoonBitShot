@@ -36,6 +36,14 @@
       <div id="choices"></div>
     </div>
 
+    <!-- 金色史莱姆奖励 -->
+    <div id="reward" class="overlay hidden">
+      <h1>REWARD!</h1>
+      <p class="hint">金色史莱姆奖励 · 随机获得技能</p>
+      <div id="reward-name" class="reward-name"></div>
+      <button id="reward-btn" class="reward-btn">收下技能</button>
+    </div>
+
     <!-- 结算 -->
     <div id="gameover" class="overlay hidden">
       <h1>YOU DIED</h1>
@@ -49,7 +57,7 @@
     </div>
   </div>
 
-  <p class="footnote">WASD / 方向键移动 · 自动攻击 · P 暂停 · R 重开</p>
+  <p class="footnote">WASD / 方向键移动 · 鼠标瞄准（离开页面自动瞄准）· 自动攻击 · P 暂停 · R 重开</p>
 
   <!-- 路径指向 moon build 的产物，所以要用 http 服务器打开本页 -->
   <script type="module" src="main.js"></script>

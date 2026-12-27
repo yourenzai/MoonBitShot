@@ -201,3 +201,31 @@ canvas {
   font-size: 12px;
   letter-spacing: 1px;
 }
+.reward-name {
+  margin-top: 4px;
+  padding: 12px 22px;
+  border-radius: 10px;
+  border: 1px solid #8a6a1f;
+  background: rgba(255, 209, 102, 0.1);
+  color: #ffe08a;
+  font-size: 16px;
+  font-weight: 700;
+  max-width: 520px;
+  text-align: center;
+  line-height: 1.5;
+}
+
+.reward-btn {
+  margin-top: 8px;
+  padding: 10px 22px;
+  border-radius: 8px;
+  border: 1px solid #8a6a1f;
+  background: #2a2410;
+  color: #ffe08a;
+  font: inherit;
+  cursor: pointer;
+}
+
+.reward-btn:hover {
+  border-color: #ffd166;
+}

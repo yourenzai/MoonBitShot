@@ -38,7 +38,7 @@ pub fn player_state() -> Array[Double] {
 }
 
 ///|
-/// 每个敌人 4 个数：x, y, 半径, 种类（0 普通史莱姆，1 大史莱姆，2 绿色史莱姆）
+/// 每个敌人 4 个数：x, y, 半径, 种类（0 普通，1 大，2 绿色，3 蓝色，4 金色，5 银色）
 #export_name("enemy_data")
 pub fn enemy_data() -> Array[Double] {
   let out : Array[Double] = []
@@ -160,4 +160,47 @@ pub fn is_game_over() -> Bool {
 #export_name("is_protected")
 pub fn is_protected() -> Bool {
   game.player.protection_left > 0.0
+}
+///|
+/// 每个敌方弹幕 2 个数：x, y。
+#export_name("enemy_bullet_data")
+pub fn enemy_bullet_data() -> Array[Double] {
+  let out : Array[Double] = []
+  for i = 0; i < game.enemy_bullets.length(); i = i + 1 {
+    out.push(game.enemy_bullets[i].x)
+    out.push(game.enemy_bullets[i].y)
+  }
+  out
+}
+
+///|
+/// 是否有待领取的金色史莱姆技能奖励。
+#export_name("has_reward")
+pub fn has_reward() -> Bool {
+  game.has_reward
+}
+
+///|
+/// 待领取奖励的文案。
+#export_name("reward_text")
+pub fn reward_text() -> String {
+  game.reward_text
+}
+
+///|
+/// 玩家确认领取奖励后清除奖励状态。
+#export_name("clear_reward")
+pub fn clear_reward() -> Unit {
+  game.has_reward = false
+  game.reward_text = ""
+}
+///|
+/// 设置鼠标瞄准：active=true 时玩家朝鼠标方向自动射击，否则维持自动锁定敌人。
+#export_name("set_mouse_aim")
+pub fn set_mouse_aim(x : Double, y : Double, active : Bool) -> Unit {
+  game.aim_active = active
+  if active {
+    game.aim_x = x
+    game.aim_y = y
+  }
 }

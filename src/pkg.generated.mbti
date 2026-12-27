@@ -6,9 +6,15 @@ pub fn bullet_data() -> Array[Double]
 
 pub fn choose_upgrade(Int32) -> Unit
 
+pub fn clear_reward() -> Unit
+
+pub fn enemy_bullet_data() -> Array[Double]
+
 pub fn enemy_data() -> Array[Double]
 
 pub fn enemy_flash_data() -> Array[Double]
+
+pub fn has_reward() -> Bool
 
 pub fn is_game_over() -> Bool
 
@@ -21,6 +27,10 @@ pub fn orb_data() -> Array[Double]
 pub fn player_state() -> Array[Double]
 
 pub fn reset(Int32) -> Unit
+
+pub fn reward_text() -> String
+
+pub fn set_mouse_aim(Double, Double, Bool) -> Unit
 
 pub fn spin_bullet_data() -> Array[Double]
 
