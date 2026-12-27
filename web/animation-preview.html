@@ -27,7 +27,7 @@
   </style>
 </head>
 <body>
-  <canvas id="c" width="1000" height="744"></canvas>
+  <canvas id="c" width="1200" height="744"></canvas>
   <p>MoonBitShot 角色与史莱姆动画预览</p>
   <script>
     const canvas = document.getElementById("c");
@@ -48,6 +48,8 @@
     blueSlimeSheet.src = "assets/blue-slime-sheet.png";
     const goldenSlimeSheet = new Image();
     goldenSlimeSheet.src = "assets/golden-slime-sheet.png";
+    const silverSlimeSheet = new Image();
+    silverSlimeSheet.src = "assets/silver-slime-sheet.png";
 
     const SLIME_FRAMES = [
       [180, 227, 320, 280],
@@ -57,7 +59,7 @@
       [633, 672, 320, 280],
       [1068, 672, 320, 280],
     ];
-    const COLS = 5;
+    const COLS = 6;
     const ROWS = 4;
     const CELL_W = 200;
     const CELL_H = 186;
@@ -136,6 +138,12 @@
       ctx.drawImage(goldenSlimeSheet, sx, sy, sw, sh, cx - dw / 2, cy - height / 2, dw, height);
     }
 
+    function drawSilverSlime(cx, cy, idx, height = 54) {
+      const [sx, sy, sw, sh] = SLIME_FRAMES[idx];
+      const dw = (height * sw) / sh;
+      ctx.drawImage(silverSlimeSheet, sx, sy, sw, sh, cx - dw / 2, cy - height / 2, dw, height);
+    }
+
     function frame(now) {
       const t = now / 1000;
       ctx.fillStyle = "#10141c";
@@ -205,6 +213,12 @@
       p = panel(18, "金色史莱姆向右移动");
       drawGoldenSlime(p.cx, p.cy, 3 + greenSlimeFrame);
 
+      p = panel(19, "银色史莱姆向左移动");
+      drawSilverSlime(p.cx, p.cy, greenSlimeFrame);
+
+      p = panel(20, "银色史莱姆向右移动");
+      drawSilverSlime(p.cx, p.cy, 3 + greenSlimeFrame);
+
       requestAnimationFrame(frame);
     }
 
@@ -216,6 +230,7 @@
       new Promise((r) => greenSlimeSheet.complete ? r() : (greenSlimeSheet.onload = r)),
       new Promise((r) => blueSlimeSheet.complete ? r() : (blueSlimeSheet.onload = r)),
       new Promise((r) => goldenSlimeSheet.complete ? r() : (goldenSlimeSheet.onload = r)),
+      new Promise((r) => silverSlimeSheet.complete ? r() : (silverSlimeSheet.onload = r)),
     ]).then(() => requestAnimationFrame(frame));
   </script>
 </body>

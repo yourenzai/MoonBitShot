@@ -161,6 +161,7 @@ pub fn is_game_over() -> Bool {
 pub fn is_protected() -> Bool {
   game.player.protection_left > 0.0
 }
+
 ///|
 /// 每个敌方弹幕 2 个数：x, y。
 #export_name("enemy_bullet_data")
@@ -194,6 +195,7 @@ pub fn clear_reward() -> Unit {
   game.has_reward = false
   game.reward_text = ""
 }
+
 ///|
 /// 设置鼠标瞄准：active=true 时玩家朝鼠标方向自动射击，否则维持自动锁定敌人。
 #export_name("set_mouse_aim")

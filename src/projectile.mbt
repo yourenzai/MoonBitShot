@@ -53,6 +53,7 @@ fn hits(
   let r = a_r + b_r
   dx * dx + dy * dy <= r * r
 }
+
 ///|
 /// 敌方远程弹幕（蓝色史莱姆使用）。
 priv struct EnemyBullet {
@@ -73,7 +74,7 @@ fn EnemyBullet::new(
   vy : Double,
   damage : Double,
 ) -> EnemyBullet {
-  { x, y, vx, vy, damage, life: 4.0, radius: 5.0 }
+  { x, y, vx, vy, damage, life: 4.0, radius: 5.0, }
 }
 
 ///|
@@ -91,4 +92,3 @@ fn EnemyBullet::is_dead(self : EnemyBullet) -> Bool {
   self.x > field_w + 30.0 ||
   self.y > field_h + 30.0
 }
-

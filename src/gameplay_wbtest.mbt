@@ -501,6 +501,7 @@ test "enemy hit flash triggers on bullet and spin hits and decays" {
   assert_eq(g.enemies.length(), 1)
   assert_eq(g.enemies[0].hit_flash, enemy_hit_flash_time)
 }
+
 ///|
 test "enemy spawn interval stays fixed at 2 seconds" {
   let g = Game::new()
@@ -509,6 +510,7 @@ test "enemy spawn interval stays fixed at 2 seconds" {
   g.spawn_enemies(0.02)
   assert_eq(g.spawn_timer, 2.0)
 }
+
 ///|
 test "blue slime stats and ranged attack" {
   let blue = Enemy::new_blue_slime(0.0, 0.0, 20.0)
@@ -555,6 +557,7 @@ test "golden slime stats, field guard and kill reward" {
   assert_eq(g.orbs.length(), 0)
   assert_false(g.has_reward_enemy())
 }
+
 ///|
 test "golden slime wanders and does not attack player" {
   let g = Game::new()
@@ -567,9 +570,11 @@ test "golden slime wanders and does not attack player" {
   g.update_enemies(0.1)
   // 贴着脸也不会造成接触伤害
   assert_eq(g.player.hp, 5.0)
-  let moved = (g.enemies[0].x - start_x).abs() + (g.enemies[0].y - start_y).abs()
+  let moved = (g.enemies[0].x - start_x).abs() +
+    (g.enemies[0].y - start_y).abs()
   assert_true(moved > 0.1)
 }
+
 ///|
 test "silver slime stats, contact damage and large exp reward" {
   let silver = Enemy::new_silver(0.0, 0.0, 20.0)

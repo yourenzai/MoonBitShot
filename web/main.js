@@ -85,6 +85,8 @@ const blueSlimeSheet = new Image();
 blueSlimeSheet.src = "assets/blue-slime-sheet.png";
 const goldenSlimeSheet = new Image();
 goldenSlimeSheet.src = "assets/golden-slime-sheet.png";
+const silverSlimeSheet = new Image();
+silverSlimeSheet.src = "assets/silver-slime-sheet.png";
 
 // ---------- 地图背景 ----------
 const mapBg = new Image();
@@ -447,6 +449,8 @@ function drawEnemies(data, flashData, elapsed, playerX) {
       } else if (kind === 4) {
         sheet = goldenSlimeSheet;
         scale = 2;
+      } else if (kind === 5) {
+        sheet = silverSlimeSheet;
       } else if (kind === 1) {
         scale = 3;
       }
@@ -460,27 +464,10 @@ function drawEnemies(data, flashData, elapsed, playerX) {
         const dw = (dh * sw) / sh;
         if (isFlashing) {
           drawWhiteSprite(sheet, sx, sy, sw, sh, x - dw / 2, y - dh / 2, dw, dh);
-        } else if (kind === 5) {
+        } else if (kind === 3 || kind === 4 || kind === 5) {
           ctx.save();
-          ctx.shadowColor = "#dbe7ff";
-          ctx.shadowBlur = 14;
-          drawTintedSprite(
-            slimeSheet,
-            sx,
-            sy,
-            sw,
-            sh,
-            x - dw / 2,
-            y - dh / 2,
-            dw,
-            dh,
-            "rgba(205, 218, 238, 0.78)",
-          );
-          ctx.restore();
-        } else if (kind === 3 || kind === 4) {
-          ctx.save();
-          ctx.shadowColor = kind === 3 ? "#4aa3ff" : "#ffd166";
-          ctx.shadowBlur = kind === 3 ? 10 : 18;
+          ctx.shadowColor = kind === 3 ? "#4aa3ff" : kind === 4 ? "#ffd166" : "#dbe7ff";
+          ctx.shadowBlur = kind === 3 ? 10 : kind === 4 ? 18 : 14;
           ctx.drawImage(sheet, sx, sy, sw, sh, x - dw / 2, y - dh / 2, dw, dh);
           ctx.restore();
         } else {
@@ -704,6 +691,7 @@ Promise.all([
   waitForImage(greenSlimeSheet),
   waitForImage(blueSlimeSheet),
   waitForImage(goldenSlimeSheet),
+  waitForImage(silverSlimeSheet),
   waitForImage(mapBg),
 ]).then(() => {
   el.restart.addEventListener("click", restart);

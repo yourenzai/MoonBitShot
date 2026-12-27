@@ -387,6 +387,7 @@ fn Game::choose(self : Game, idx : Int32) -> Unit {
   self.choices.clear()
   self.is_level_up = false
 }
+
 ///|
 /// 击杀一个敌人：移除、统计、掉经验；金色史莱姆额外触发随机技能奖励。
 fn Game::kill_enemy(self : Game, index : Int32) -> Unit {
