@@ -12,10 +12,10 @@ let blue_stop_range : Double = 150.0
 
 ///|
 /// 蓝色史莱姆的开火间隔与弹幕速度。
-let blue_fire_interval : Double = 2.0
+let blue_fire_interval : Double = 4.0
 
 ///|
-let blue_bullet_speed : Double = 230.0
+let blue_bullet_speed : Double = 115.0
 
 ///|
 /// 金色史莱姆的碰撞半径（奖励怪）。
