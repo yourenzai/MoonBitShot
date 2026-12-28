@@ -143,16 +143,17 @@ fn Player::heal(self : Player, amount : Double) -> Unit {
 }
 
 ///|
-/// 吃经验，返回这次是否升级。
-fn Player::gain_exp(self : Player, amount : Int32) -> Bool {
+/// 吃经验，返回本次提升的等级数；溢出经验会连续结算多级。
+fn Player::gain_exp(self : Player, amount : Int32) -> Int32 {
   self.exp = self.exp + amount
-  if self.exp >= self.exp_need {
+  let mut levels = 0
+  while self.exp >= self.exp_need {
     self.exp = self.exp - self.exp_need
     self.level = self.level + 1
     self.exp_need = self.exp_need * 2
-    return true
+    levels = levels + 1
   }
-  false
+  levels
 }
 
 ///|

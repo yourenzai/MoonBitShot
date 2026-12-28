@@ -38,7 +38,7 @@ test "player protection decay clamp and spin zero level" {
 }
 
 ///|
-test "spawn enemies covers all special kinds and boundary clamps" {
+test "spawn enemies covers all special kinds and stays inside bounds" {
   let seen : Array[Bool] = [false, false, false, false, false, false]
   let g = Game::new()
   for seed = 1; seed <= 1200; seed = seed + 1 {
@@ -54,7 +54,7 @@ test "spawn enemies covers all special kinds and boundary clamps" {
   for k = 0; k < 6; k = k + 1 {
     assert_true(seen[k])
   }
-  // 玩家贴到右下角外，强制所有种类都在右下边界被夹回
+  // 玩家远在地图外时，所有种类仍应生成在地图边界内
   g.reset(1)
   g.player.x = field_w + 1000.0
   g.player.y = field_h + 1000.0
@@ -72,8 +72,8 @@ test "spawn enemies covers all special kinds and boundary clamps" {
   assert_eq(g.enemies.length(), 6)
   for i = 0; i < g.enemies.length(); i = i + 1 {
     let e = g.enemies[i]
-    assert_eq(e.x, field_w - e.radius)
-    assert_eq(e.y, field_h - e.radius)
+    assert_true(e.x >= e.radius && e.x <= field_w - e.radius)
+    assert_true(e.y >= e.radius && e.y <= field_h - e.radius)
   }
 }
 

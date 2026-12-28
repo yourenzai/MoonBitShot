@@ -19,6 +19,7 @@ priv struct Game {
   mut kills : Int32
   mut spawn_timer : Double
   mut is_level_up : Bool
+  mut pending_level_ups : Int32
   mut is_game_over : Bool
   mut has_reward : Bool
   mut reward_text : String
@@ -42,6 +43,7 @@ fn Game::new() -> Game {
     kills: 0,
     spawn_timer: 0.0,
     is_level_up: false,
+    pending_level_ups: 0,
     is_game_over: false,
     has_reward: false,
     reward_text: "",
@@ -69,6 +71,7 @@ fn Game::reset(self : Game, seed : Int32) -> Unit {
   self.kills = 0
   self.spawn_timer = 0.0
   self.is_level_up = false
+  self.pending_level_ups = 0
   self.is_game_over = false
   self.has_reward = false
   self.reward_text = ""
@@ -88,7 +91,7 @@ fn Game::step(
   left : Bool,
   right : Bool,
 ) -> Unit {
-  if self.is_game_over || self.is_level_up {
+  if self.is_game_over || self.is_level_up || self.has_reward {
     return
   }
   // 切到别的标签页再切回来，dt 会变成几十秒
@@ -154,7 +157,8 @@ fn Game::spawn_enemies(self : Game, dt : Double) -> Unit {
 }
 
 ///|
-/// 在玩家周围 480 像素的圈上随机取一个出生点，并夹回地图边界内。
+/// 在玩家周围 360~480 像素内随机取一个出生点；丢弃地图外的点并重试，
+/// 极端情况回退到地图内远离玩家的点，避免把怪夹到玩家身边。
 fn Game::spawn_enemy_at_edge(
   self : Game,
   kind : EnemyKind,
@@ -168,22 +172,47 @@ fn Game::spawn_enemy_at_edge(
     GoldenSlime => golden_radius
     SilverSlime => slime_radius
   }
-  let angle = self.rng.range(0.0, 6.283185307)
-  let dist = 480.0
-  let mut x = self.player.x + @math.cos(angle) * dist
-  let mut y = self.player.y + @math.sin(angle) * dist
-  // 出生点可能落到地图外，按敌人半径夹回边界内
-  if x < radius {
-    x = radius
+  let min_x = radius
+  let max_x = field_w - radius
+  let min_y = radius
+  let max_y = field_h - radius
+  let mut x = 0.0
+  let mut y = 0.0
+  let mut placed = false
+  let mut tries = 0
+  while tries < 40 && !placed {
+    let angle = self.rng.range(0.0, 6.283185307)
+    let dist = self.rng.range(360.0, 480.0)
+    let cx = self.player.x + @math.cos(angle) * dist
+    let cy = self.player.y + @math.sin(angle) * dist
+    if cx >= min_x && cx <= max_x && cy >= min_y && cy <= max_y {
+      x = cx
+      y = cy
+      placed = true
+    }
+    tries = tries + 1
   }
-  if x > field_w - radius {
-    x = field_w - radius
+  if !placed {
+    // 玩家在角落等失败情况：在地图内随机取点，保证离玩家至少 260 像素。
+    let min_dist_sq = 260.0 * 260.0
+    tries = 0
+    while tries < 80 && !placed {
+      let cx = self.rng.range(min_x, max_x)
+      let cy = self.rng.range(min_y, max_y)
+      let dx = cx - self.player.x
+      let dy = cy - self.player.y
+      if dx * dx + dy * dy >= min_dist_sq {
+        x = cx
+        y = cy
+        placed = true
+      }
+      tries = tries + 1
+    }
   }
-  if y < radius {
-    y = radius
-  }
-  if y > field_h - radius {
-    y = field_h - radius
+  if !placed {
+    // 最终兜底：选离玩家更远的对角安全位置
+    x = if self.player.x < field_w / 2.0 { max_x } else { min_x }
+    y = if self.player.y < field_h / 2.0 { max_y } else { min_y }
   }
   match kind {
     Slime => self.enemies.push(Enemy::new(x, y, hp, slime_speed))
@@ -303,8 +332,13 @@ fn Game::update_orbs(self : Game, dt : Double) -> Unit {
     }
     if hits(o.x, o.y, 10.0, p.x, p.y, p.radius) {
       ignore(self.orbs.remove(i))
-      if p.gain_exp(o.value) {
+      let gained = p.gain_exp(o.value)
+      if gained > 0 {
+        self.pending_level_ups = self.pending_level_ups + gained
         self.roll_choices()
+        if self.is_level_up {
+          return
+        }
       }
     }
     i = i - 1
@@ -360,6 +394,7 @@ fn Game::roll_choices(self : Game) -> Unit {
     k = k + 1
   }
   if self.choices.length() == 0 {
+    self.pending_level_ups = 0
     self.is_level_up = false
     return
   }
@@ -385,7 +420,14 @@ fn Game::choose(self : Game, idx : Int32) -> Unit {
   }
   self.choices[idx].apply(self.player)
   self.choices.clear()
-  self.is_level_up = false
+  if self.pending_level_ups > 0 {
+    self.pending_level_ups = self.pending_level_ups - 1
+  }
+  if self.pending_level_ups > 0 {
+    self.roll_choices()
+  } else {
+    self.is_level_up = false
+  }
 }
 
 ///|
@@ -406,7 +448,7 @@ fn Game::kill_enemy(self : Game, index : Int32) -> Unit {
 }
 
 ///|
-/// 场上是否已经存在奖励怪（金色史莱姆）。
+/// 场上是否已经存在奖励怪（金色或银色史莱姆）。
 fn Game::has_reward_enemy(self : Game) -> Bool {
   let mut found = false
   for i = 0; i < self.enemies.length(); i = i + 1 {

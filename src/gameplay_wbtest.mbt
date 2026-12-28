@@ -77,25 +77,32 @@ test "experience gain and doubled level requirement" {
   assert_eq(p.level, 1)
   assert_eq(p.exp, 0)
   assert_eq(p.exp_need, 20)
-  assert_false(p.gain_exp(19))
+  assert_eq(p.gain_exp(19), 0)
   assert_eq(p.exp, 19)
   assert_eq(p.level, 1)
-  assert_true(p.gain_exp(1))
+  assert_eq(p.gain_exp(1), 1)
   assert_eq(p.level, 2)
   assert_eq(p.exp, 0)
   assert_eq(p.exp_need, 40)
-  assert_false(p.gain_exp(39))
-  assert_true(p.gain_exp(1))
+  assert_eq(p.gain_exp(39), 0)
+  assert_eq(p.gain_exp(1), 1)
   assert_eq(p.level, 3)
   assert_eq(p.exp_need, 80)
-  assert_true(p.gain_exp(80))
+  assert_eq(p.gain_exp(80), 1)
   assert_eq(p.level, 4)
   assert_eq(p.exp_need, 160)
   // 溢出经验保留，需求继续翻倍
-  assert_true(p.gain_exp(170))
+  assert_eq(p.gain_exp(170), 1)
   assert_eq(p.level, 5)
   assert_eq(p.exp, 10)
   assert_eq(p.exp_need, 320)
+  // 一次获得大量经验时连续结算多级并保留溢出
+  let p2 = Player::new(0.0, 0.0)
+  assert_eq(p2.gain_exp(19), 0)
+  assert_eq(p2.gain_exp(50), 2)
+  assert_eq(p2.level, 3)
+  assert_eq(p2.exp, 9)
+  assert_eq(p2.exp_need, 80)
 }
 
 ///|
@@ -620,4 +627,73 @@ test "mouse aim fires toward cursor and falls back to auto aim" {
   g2.aim_active = false
   g2.update_weapon(0.0)
   assert_eq(g2.bullets.length(), 0)
+}
+///|
+test "large exp orb queues multiple level ups sequentially" {
+  let g = Game::new()
+  g.player.exp = 19
+  g.orbs.push(Orb::new(g.player.x, g.player.y, 50))
+  g.update_orbs(0.0)
+  assert_eq(g.player.level, 3)
+  assert_eq(g.player.exp, 9)
+  assert_eq(g.player.exp_need, 80)
+  assert_true(g.is_level_up)
+  assert_eq(g.pending_level_ups, 2)
+  g.choose(0)
+  assert_true(g.is_level_up)
+  assert_eq(g.pending_level_ups, 1)
+  g.choose(0)
+  assert_false(g.is_level_up)
+  assert_eq(g.pending_level_ups, 0)
+}
+
+///|
+test "multiple exp orbs same frame do not overwrite level up choices" {
+  let g = Game::new()
+  g.player.exp = 19
+  g.orbs.push(Orb::new(g.player.x, g.player.y, 1))
+  g.orbs.push(Orb::new(g.player.x, g.player.y, 40))
+  g.update_orbs(0.0)
+  // 触发升级后停止拾取，剩余经验球留在场上
+  assert_eq(g.orbs.length(), 1)
+  assert_true(g.is_level_up)
+  assert_eq(g.pending_level_ups, 1)
+  g.choose(0)
+  assert_false(g.is_level_up)
+  g.update_orbs(0.0)
+  assert_true(g.is_level_up)
+  assert_eq(g.player.level, 3)
+}
+
+///|
+test "spawn stays away from player near map corner" {
+  let g = Game::new()
+  g.player.x = 18.0
+  g.player.y = 18.0
+  g.rng = Rng::new(20261210)
+  for i = 0; i < 50; i = i + 1 {
+    g.spawn_enemy_at_edge(Slime, 20.0)
+    g.spawn_enemy_at_edge(GoldenSlime, 20.0)
+  }
+  assert_eq(g.enemies.length(), 100)
+  for i = 0; i < g.enemies.length(); i = i + 1 {
+    let e = g.enemies[i]
+    let dx = e.x - g.player.x
+    let dy = e.y - g.player.y
+    assert_true(dx * dx + dy * dy >= 250.0 * 250.0)
+    assert_true(e.x >= e.radius)
+    assert_true(e.x <= field_w - e.radius)
+    assert_true(e.y >= e.radius)
+    assert_true(e.y <= field_h - e.radius)
+  }
+}
+
+///|
+test "game step pauses while reward overlay is pending" {
+  let g = Game::new()
+  g.has_reward = true
+  g.spawn_timer = 999.0
+  g.step(0.05, false, false, false, true)
+  assert_eq(g.elapsed, 0.0)
+  assert_eq(g.player.x, field_w / 2.0)
 }

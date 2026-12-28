@@ -94,8 +94,6 @@ mapBg.src = "assets/map-bg.jpg";
 // 离屏画布：用于把受击敌人精灵图按原透明度剪影染成纯白
 const hitFlashCanvas = document.createElement("canvas");
 const hitFlashCtx = hitFlashCanvas.getContext("2d");
-const tintCanvas = document.createElement("canvas");
-const tintCtx = tintCanvas.getContext("2d");
 
 function drawWhiteSprite(img, sx, sy, sw, sh, dx, dy, dw, dh) {
   const cw = Math.max(1, Math.ceil(dw));
@@ -110,21 +108,6 @@ function drawWhiteSprite(img, sx, sy, sw, sh, dx, dy, dw, dh) {
   hitFlashCtx.fillRect(0, 0, dw, dh);
   hitFlashCtx.globalCompositeOperation = "source-over";
   ctx.drawImage(hitFlashCanvas, 0, 0, dw, dh, dx, dy, dw, dh);
-}
-
-function drawTintedSprite(img, sx, sy, sw, sh, dx, dy, dw, dh, color) {
-  const cw = Math.max(1, Math.ceil(dw));
-  const ch = Math.max(1, Math.ceil(dh));
-  if (tintCanvas.width !== cw) tintCanvas.width = cw;
-  if (tintCanvas.height !== ch) tintCanvas.height = ch;
-  tintCtx.globalCompositeOperation = "source-over";
-  tintCtx.clearRect(0, 0, cw, ch);
-  tintCtx.drawImage(img, sx, sy, sw, sh, 0, 0, dw, dh);
-  tintCtx.globalCompositeOperation = "source-atop";
-  tintCtx.fillStyle = color;
-  tintCtx.fillRect(0, 0, dw, dh);
-  tintCtx.globalCompositeOperation = "source-over";
-  ctx.drawImage(tintCanvas, 0, 0, dw, dh, dx, dy, dw, dh);
 }
 
 // ---------- 键盘 ----------
@@ -163,8 +146,14 @@ addEventListener("mousemove", (e) => {
   mouseY = ((e.clientY - rect.top) / rect.height) * H;
   mouseActive = true;
 });
-document.addEventListener("mouseleave", () => {
+function deactivateMouseAim() {
   mouseActive = false;
+}
+document.addEventListener("mouseleave", deactivateMouseAim);
+document.documentElement.addEventListener("mouseleave", deactivateMouseAim);
+document.documentElement.addEventListener("pointerleave", deactivateMouseAim);
+addEventListener("mouseout", (e) => {
+  if (e.relatedTarget === null) deactivateMouseAim();
 });
 
 // ---------- HUD ----------
@@ -387,7 +376,7 @@ function drawPlayer(p, protectedNow, now) {
   drawShadow(x, y + 30, 22, 7);
   if (!drawPlayerSprite(x, y)) {
     // 图片加载完成前的兜底绘制
-    const r = 12;
+    const r = 18;
     ctx.save();
     ctx.shadowColor = "#6ee7ff";
     ctx.shadowBlur = 18;
