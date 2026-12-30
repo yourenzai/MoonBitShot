@@ -79,14 +79,14 @@ fn Enemy::new(x : Double, y : Double, hp : Double, speed : Double) -> Enemy {
 }
 
 ///|
-/// 大史莱姆：红色正方形外观，半径 45，移速 19.5（普通史莱姆的一半），血量/伤害/经验均为 2 倍。
+/// 大史莱姆：红色正方形外观，半径 45，移速 19.5（普通史莱姆的一半），血量/经验均为 2 倍，接触伤害与普通史莱姆相同为 1。
 fn Enemy::new_big(x : Double, y : Double, hp : Double) -> Enemy {
   {
     x,
     y,
     hp: hp * 2.0,
     speed: slime_speed / 2.0,
-    damage: 1.0 * 2.0,
+    damage: 1.0,
     touch_cooldown: 0.0,
     spin_cooldown: 0.0,
     shoot_cooldown: 0.0,
@@ -152,7 +152,7 @@ fn Enemy::new_golden(x : Double, y : Double, hp : Double) -> Enemy {
     x,
     y,
     hp: hp * 6.0,
-    speed: slime_speed,
+    speed: slime_speed * 2.0,
     damage: 1.0,
     touch_cooldown: 0.0,
     spin_cooldown: 0.0,

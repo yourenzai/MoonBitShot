@@ -23,6 +23,7 @@ priv struct Game {
   mut is_game_over : Bool
   mut has_reward : Bool
   mut reward_text : String
+  mut reward_choice : Upgrade
   mut aim_active : Bool
   mut aim_x : Double
   mut aim_y : Double
@@ -47,6 +48,7 @@ fn Game::new() -> Game {
     is_game_over: false,
     has_reward: false,
     reward_text: "",
+    reward_choice: Upgrade::AttackUp,
     aim_active: false,
     aim_x: 0.0,
     aim_y: 0.0,
@@ -75,6 +77,7 @@ fn Game::reset(self : Game, seed : Int32) -> Unit {
   self.is_game_over = false
   self.has_reward = false
   self.reward_text = ""
+  self.reward_choice = Upgrade::AttackUp
   self.aim_active = false
   self.aim_x = 0.0
   self.aim_y = 0.0
@@ -491,13 +494,32 @@ fn Game::grant_reward(self : Game) -> Unit {
   }
   if pool.length() == 0 {
     self.reward_text = "强化已全部满级"
+    self.reward_choice = Upgrade::AttackUp
   } else {
     let up = pool[self.rng.below(pool.length())]
     let text = up.name(p)
-    up.apply(p)
+    self.reward_choice = up
     self.reward_text = text
   }
   self.has_reward = true
+}
+
+///|
+/// 接受金色史莱姆奖励：应用暂存的随机强化并关闭奖励弹层。
+fn Game::accept_reward(self : Game) -> Unit {
+  if !self.has_reward {
+    return
+  }
+  self.reward_choice.apply(self.player)
+  self.has_reward = false
+  self.reward_text = ""
+}
+
+///|
+/// 拒绝金色史莱姆奖励：不应用强化并关闭奖励弹层。
+fn Game::reject_reward(self : Game) -> Unit {
+  self.has_reward = false
+  self.reward_text = ""
 }
 
 ///|

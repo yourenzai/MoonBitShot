@@ -126,6 +126,10 @@ addEventListener("keydown", (e) => {
   if (state === "levelup" && ["1", "2", "3"].includes(k)) {
     choose(Number(k) - 1);
   }
+  if (state === "reward") {
+    if (k === "1") acceptReward();
+    if (k === "2") rejectReward();
+  }
 });
 addEventListener("keyup", (e) => keys.delete(e.key));
 addEventListener("blur", () => {
@@ -169,7 +173,8 @@ const el = {
   choices: document.getElementById("choices"),
   reward: document.getElementById("reward"),
   rewardName: document.getElementById("reward-name"),
-  rewardBtn: document.getElementById("reward-btn"),
+  rewardAccept: document.getElementById("reward-accept"),
+  rewardReject: document.getElementById("reward-reject"),
   gameover: document.getElementById("gameover"),
   result: document.getElementById("result"),
   paused: document.getElementById("paused"),
@@ -230,9 +235,17 @@ function showReward() {
   state = "reward";
 }
 
-function closeReward() {
+function acceptReward() {
   if (state !== "reward") return;
-  mb.clear_reward();
+  mb.accept_reward();
+  el.reward.classList.add("hidden");
+  state = "playing";
+  last = performance.now();
+}
+
+function rejectReward() {
+  if (state !== "reward") return;
+  mb.reject_reward();
   el.reward.classList.add("hidden");
   state = "playing";
   last = performance.now();
@@ -549,11 +562,11 @@ function drawEnemyBullets(data) {
     const x = data[i];
     const y = data[i + 1];
     ctx.save();
-    ctx.shadowColor = "#4aa3ff";
-    ctx.shadowBlur = 16;
-    circle(x, y, 6, "#4aa3ff");
+    ctx.shadowColor = "#ff3b3b";
+    ctx.shadowBlur = 18;
+    circle(x, y, 6, "#ff2d2d");
     ctx.restore();
-    circle(x, y, 3, "#d6f0ff");
+    circle(x, y, 3, "#ffe0e0");
   }
 }
 
@@ -684,7 +697,8 @@ Promise.all([
   waitForImage(mapBg),
 ]).then(() => {
   el.restart.addEventListener("click", restart);
-  el.rewardBtn.addEventListener("click", closeReward);
+  el.rewardAccept.addEventListener("click", acceptReward);
+  el.rewardReject.addEventListener("click", rejectReward);
   startGame();
   requestAnimationFrame(frame);
 });

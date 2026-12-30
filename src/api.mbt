@@ -189,11 +189,24 @@ pub fn reward_text() -> String {
 }
 
 ///|
-/// 玩家确认领取奖励后清除奖励状态。
+/// 接受当前的金色史莱姆技能奖励并应用。
+#export_name("accept_reward")
+pub fn accept_reward() -> Unit {
+  game.accept_reward()
+}
+
+///|
+/// 拒绝当前的金色史莱姆技能奖励。
+#export_name("reject_reward")
+pub fn reject_reward() -> Unit {
+  game.reject_reward()
+}
+
+///|
+/// 旧接口：清除奖励状态但不应用奖励（等同拒绝）。
 #export_name("clear_reward")
 pub fn clear_reward() -> Unit {
-  game.has_reward = false
-  game.reward_text = ""
+  game.reject_reward()
 }
 
 ///|

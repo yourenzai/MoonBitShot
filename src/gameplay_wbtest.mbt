@@ -202,7 +202,7 @@ test "scatter shot fires five fan bullets" {
   for i = 0; i < 5; i = i + 1 {
     let b = g.bullets[i]
     assert_eq(b.damage, g.player.damage)
-    assert_true(approx_eq((b.vx * b.vx + b.vy * b.vy).sqrt(), 200.0, 0.000001))
+    assert_true(approx_eq((b.vx * b.vx + b.vy * b.vy).sqrt(), 300.0, 0.000001))
   }
   // 中间一颗直射，外侧按扇形展开
   assert_true(approx_eq(g.bullets[2].vy, 0.0, 0.000000001))
@@ -226,7 +226,7 @@ test "enemy stats for slime, big slime and green slime" {
   let big = Enemy::new_big(0.0, 0.0, 20.0)
   assert_eq(big.hp, 40.0)
   assert_eq(big.speed, 19.5)
-  assert_eq(big.damage, 2.0)
+  assert_eq(big.damage, 1.0)
   assert_eq(big.exp_value, 10)
   assert_eq(big.radius, 45.0)
   assert_eq(big.kind_id(), 1)
@@ -266,11 +266,11 @@ test "enemy chases player and deals touch damage with cooldown" {
   e2.touch_cooldown = 0.0
   e2.update(0.1, p)
   assert_eq(p.hp, 3.0)
-  // 大史莱姆接触伤害为 2
+  // 大史莱姆接触伤害与普通史莱姆相同，为 1
   let p2 = Player::new(100.0, 100.0)
   let big = Enemy::new_big(130.0, 100.0, 20.0)
   big.update(0.1, p2)
-  assert_eq(p2.hp, 3.0)
+  assert_eq(p2.hp, 4.0)
 }
 
 ///|
@@ -549,7 +549,7 @@ test "blue slime stats and ranged attack" {
 test "golden slime stats, field guard and kill reward" {
   let golden = Enemy::new_golden(0.0, 0.0, 20.0)
   assert_eq(golden.hp, 120.0)
-  assert_eq(golden.speed, 39.0)
+  assert_eq(golden.speed, 78.0)
   assert_eq(golden.exp_value, 0)
   assert_eq(golden.radius, 36.0)
   assert_eq(golden.kind_id(), 4)
@@ -696,4 +696,33 @@ test "game step pauses while reward overlay is pending" {
   g.step(0.05, false, false, false, true)
   assert_eq(g.elapsed, 0.0)
   assert_eq(g.player.x, field_w / 2.0)
+}
+///|
+test "golden reward can be accepted or rejected" {
+  let g = Game::new()
+  // 只让攻击力进入奖励池，确保随机奖励确定为 AttackUp
+  g.player.heal_on_kill = true
+  g.player.haste_level = 3
+  g.player.spin_level = 3
+  g.player.damage_protection = true
+  g.player.max_hp_level = 5
+  g.player.triple_shot = true
+  g.player.scatter_shot = true
+  g.player.attack_level = 0
+  let before = g.player.damage
+  // 拒绝：不应用强化
+  g.grant_reward()
+  assert_true(g.has_reward)
+  assert_eq(g.player.damage, before)
+  g.reject_reward()
+  assert_false(g.has_reward)
+  assert_eq(g.player.damage, before)
+  // 接受：应用暂存的强化
+  g.grant_reward()
+  assert_true(g.has_reward)
+  assert_eq(g.player.damage, before)
+  g.accept_reward()
+  assert_false(g.has_reward)
+  assert_eq(g.player.damage, before + 5.0)
+  assert_eq(g.player.attack_level, 1)
 }

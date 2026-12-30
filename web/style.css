@@ -229,3 +229,19 @@ canvas {
 .reward-btn:hover {
   border-color: #ffd166;
 }
+
+.reward-actions {
+  display: flex;
+  justify-content: center;
+  gap: 10px;
+}
+
+.reward-btn.reject {
+  border-color: #4d5a6b;
+  background: #1b2432;
+  color: #c8d2df;
+}
+
+.reward-btn.reject:hover {
+  border-color: #ff8a8a;
+}
