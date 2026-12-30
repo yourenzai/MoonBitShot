@@ -566,7 +566,7 @@ test "golden slime stats, field guard and kill reward" {
 }
 
 ///|
-test "golden slime wanders and does not attack player" {
+test "golden slime wanders and deals contact damage" {
   let g = Game::new()
   g.spawn_timer = 999.0
   g.player.hp = 5.0
@@ -575,8 +575,8 @@ test "golden slime wanders and does not attack player" {
   let start_x = g.enemies[0].x
   let start_y = g.enemies[0].y
   g.update_enemies(0.1)
-  // 贴着脸也不会造成接触伤害
-  assert_eq(g.player.hp, 5.0)
+  // 接触玩家造成 1 点伤害
+  assert_eq(g.player.hp, 4.0)
   let moved = (g.enemies[0].x - start_x).abs() +
     (g.enemies[0].y - start_y).abs()
   assert_true(moved > 0.1)
@@ -666,26 +666,76 @@ test "multiple exp orbs same frame do not overwrite level up choices" {
 }
 
 ///|
-test "spawn stays away from player near map corner" {
+test "spawn enemies outside map edges and away from player" {
   let g = Game::new()
-  g.player.x = 18.0
-  g.player.y = 18.0
   g.rng = Rng::new(20261210)
-  for i = 0; i < 50; i = i + 1 {
-    g.spawn_enemy_at_edge(Slime, 20.0)
-    g.spawn_enemy_at_edge(GoldenSlime, 20.0)
+  let positions_x : Array[Double] = [18.0, 18.0, field_w / 2.0]
+  let positions_y : Array[Double] = [270.0, 18.0, field_h / 2.0]
+  for p = 0; p < 3; p = p + 1 {
+    g.enemies.clear()
+    g.player.x = positions_x[p]
+    g.player.y = positions_y[p]
+    for i = 0; i < 60; i = i + 1 {
+      g.spawn_enemy_at_edge(Slime, 20.0)
+      g.spawn_enemy_at_edge(BlueSlime, 20.0)
+      g.spawn_enemy_at_edge(GoldenSlime, 20.0)
+    }
+    assert_eq(g.enemies.length(), 180)
+    for i = 0; i < g.enemies.length(); i = i + 1 {
+      let e = g.enemies[i]
+      let pad = e.radius + 20.0
+      let on_top = (e.y + pad).abs() < 0.000001 && e.x >= 0.0 && e.x <= field_w
+      let on_bottom = (e.y - (field_h + pad)).abs() < 0.000001 &&
+        e.x >= 0.0 &&
+        e.x <= field_w
+      let on_left = (e.x + pad).abs() < 0.000001 && e.y >= 0.0 && e.y <= field_h
+      let on_right = (e.x - (field_w + pad)).abs() < 0.000001 &&
+        e.y >= 0.0 &&
+        e.y <= field_h
+      assert_true(on_top || on_bottom || on_left || on_right)
+      assert_true(e.x < 0.0 || e.x > field_w || e.y < 0.0 || e.y > field_h)
+      let dx = e.x - g.player.x
+      let dy = e.y - g.player.y
+      assert_true(dx * dx + dy * dy >= 250.0 * 250.0)
+    }
   }
-  assert_eq(g.enemies.length(), 100)
-  for i = 0; i < g.enemies.length(); i = i + 1 {
-    let e = g.enemies[i]
-    let dx = e.x - g.player.x
-    let dy = e.y - g.player.y
-    assert_true(dx * dx + dy * dy >= 250.0 * 250.0)
-    assert_true(e.x >= e.radius)
-    assert_true(e.x <= field_w - e.radius)
-    assert_true(e.y >= e.radius)
-    assert_true(e.y <= field_h - e.radius)
+}
+
+///|
+test "enemies spawn outside map and walk into map" {
+  let g = Game::new()
+  g.spawn_timer = 999.0
+  g.rng = Rng::new(7)
+  g.player.x = field_w / 2.0
+  g.player.y = field_h / 2.0
+  g.spawn_enemy_at_edge(Slime, 20.0)
+  let e = g.enemies[0]
+  assert_true(e.x < 0.0 || e.x > field_w || e.y < 0.0 || e.y > field_h)
+  let start_x = e.x
+  let start_y = e.y
+  g.update_enemies(0.05)
+  let mdx = e.x - start_x
+  let mdy = e.y - start_y
+  let moved = (mdx * mdx + mdy * mdy).sqrt()
+  assert_true(moved > 0.0)
+  assert_true(moved <= 39.0 * 0.05 + 0.001)
+  for i = 0; i < 400; i = i + 1 {
+    g.update_enemies(0.05)
   }
+  assert_true(e.x >= 0.0 && e.x <= field_w && e.y >= 0.0 && e.y <= field_h)
+  // 金色史莱姆同样先从地图外走进来，再开始随机漫步
+  g.enemies.clear()
+  g.rng = Rng::new(11)
+  g.spawn_enemy_at_edge(GoldenSlime, 20.0)
+  let golden = g.enemies[0]
+  assert_true(golden.entering_map)
+  assert_true(golden.x < 0.0 || golden.x > field_w || golden.y < 0.0 || golden.y > field_h)
+  for i = 0; i < 400; i = i + 1 {
+    g.update_enemies(0.05)
+  }
+  assert_false(golden.entering_map)
+  assert_true(golden.x >= golden.radius && golden.x <= field_w - golden.radius)
+  assert_true(golden.y >= golden.radius && golden.y <= field_h - golden.radius)
 }
 
 ///|

@@ -51,6 +51,7 @@ priv struct Enemy {
   mut wander_timer : Double
   mut wander_dx : Double
   mut wander_dy : Double
+  mut entering_map : Bool
   mut hit_flash : Double
   exp_value : Int32
   radius : Double
@@ -71,6 +72,7 @@ fn Enemy::new(x : Double, y : Double, hp : Double, speed : Double) -> Enemy {
     wander_timer: 0.0,
     wander_dx: 1.0,
     wander_dy: 0.0,
+    entering_map: false,
     hit_flash: 0.0,
     exp_value: 5,
     radius: slime_radius,
@@ -93,6 +95,7 @@ fn Enemy::new_big(x : Double, y : Double, hp : Double) -> Enemy {
     wander_timer: 0.0,
     wander_dx: 1.0,
     wander_dy: 0.0,
+    entering_map: false,
     hit_flash: 0.0,
     exp_value: 5 * 2,
     radius: slime_radius * 3.0,
@@ -115,6 +118,7 @@ fn Enemy::new_green_slime(x : Double, y : Double, hp : Double) -> Enemy {
     wander_timer: 0.0,
     wander_dx: 1.0,
     wander_dy: 0.0,
+    entering_map: false,
     hit_flash: 0.0,
     exp_value: 5,
     radius: slime_radius,
@@ -138,6 +142,7 @@ fn Enemy::new_blue_slime(x : Double, y : Double, hp : Double) -> Enemy {
     wander_timer: 0.0,
     wander_dx: 1.0,
     wander_dy: 0.0,
+    entering_map: false,
     hit_flash: 0.0,
     exp_value: 5,
     radius: slime_radius,
@@ -160,6 +165,7 @@ fn Enemy::new_golden(x : Double, y : Double, hp : Double) -> Enemy {
     wander_timer: 0.0,
     wander_dx: 1.0,
     wander_dy: 0.0,
+    entering_map: false,
     hit_flash: 0.0,
     exp_value: 0,
     radius: golden_radius,
@@ -183,6 +189,7 @@ fn Enemy::new_silver(x : Double, y : Double, hp : Double) -> Enemy {
     wander_timer: 0.0,
     wander_dx: 1.0,
     wander_dy: 0.0,
+    entering_map: false,
     hit_flash: 0.0,
     exp_value: 50,
     radius: slime_radius,
@@ -223,17 +230,19 @@ fn Enemy::update(self : Enemy, dt : Double, player : Player) -> Unit {
       self.hit_flash = 0.0
     }
   }
-  // 金色史莱姆不追人也不造成接触伤害，移动由 Game::update_enemies 的随机漫步控制
-  if self.kind is GoldenSlime {
-    return
-  }
   if len > 0.0001 {
-    // 蓝色史莱姆进入射程后停下远程攻击；其他敌人贴上玩家后不再前进
+    // 蓝色史莱姆进入射程后停下远程攻击；金色史莱姆不追击，移动由随机漫步控制
     if self.kind is BlueSlime {
-      if len > blue_stop_range {
+      let outside = self.x < self.radius ||
+        self.x > field_w - self.radius ||
+        self.y < self.radius ||
+        self.y > field_h - self.radius
+      if len > blue_stop_range || outside {
         self.x = self.x + dx / len * self.speed * dt
         self.y = self.y + dy / len * self.speed * dt
       }
+    } else if self.kind is GoldenSlime {
+      ()
     } else if len > touch {
       self.x = self.x + dx / len * self.speed * dt
       self.y = self.y + dy / len * self.speed * dt

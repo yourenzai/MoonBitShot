@@ -160,8 +160,8 @@ fn Game::spawn_enemies(self : Game, dt : Double) -> Unit {
 }
 
 ///|
-/// 在玩家周围 360~480 像素内随机取一个出生点；丢弃地图外的点并重试，
-/// 极端情况回退到地图内远离玩家的点，避免把怪夹到玩家身边。
+/// 在地图四条边的外侧按周长随机取一个出生点，让敌人从地图外走进来；
+/// 出生点距离玩家至少 260 像素，否则重试，最终回退到最远的外侧角落。
 fn Game::spawn_enemy_at_edge(
   self : Game,
   kind : EnemyKind,
@@ -175,20 +175,39 @@ fn Game::spawn_enemy_at_edge(
     GoldenSlime => golden_radius
     SilverSlime => slime_radius
   }
-  let min_x = radius
-  let max_x = field_w - radius
-  let min_y = radius
-  let max_y = field_h - radius
+  let horizontal = field_w
+  let vertical = field_h
+  let perimeter = 2.0 * (horizontal + vertical)
+  let pad = radius + 20.0
+  let min_dist_sq = 260.0 * 260.0
   let mut x = 0.0
   let mut y = 0.0
   let mut placed = false
   let mut tries = 0
-  while tries < 40 && !placed {
-    let angle = self.rng.range(0.0, 6.283185307)
-    let dist = self.rng.range(360.0, 480.0)
-    let cx = self.player.x + @math.cos(angle) * dist
-    let cy = self.player.y + @math.sin(angle) * dist
-    if cx >= min_x && cx <= max_x && cy >= min_y && cy <= max_y {
+  while tries < 60 && !placed {
+    let pick = self.rng.range(0.0, perimeter)
+    let mut cx = 0.0
+    let mut cy = 0.0
+    if pick < horizontal {
+      // 地图上方的外侧
+      cx = pick
+      cy = -pad
+    } else if pick < horizontal * 2.0 {
+      // 地图下方的外侧
+      cx = pick - horizontal
+      cy = field_h + pad
+    } else if pick < horizontal * 2.0 + vertical {
+      // 地图左侧的外侧
+      cx = -pad
+      cy = pick - horizontal * 2.0
+    } else {
+      // 地图右侧的外侧
+      cx = field_w + pad
+      cy = pick - horizontal * 2.0 - vertical
+    }
+    let dx = cx - self.player.x
+    let dy = cy - self.player.y
+    if dx * dx + dy * dy >= min_dist_sq {
       x = cx
       y = cy
       placed = true
@@ -196,33 +215,31 @@ fn Game::spawn_enemy_at_edge(
     tries = tries + 1
   }
   if !placed {
-    // 玩家在角落等失败情况：在地图内随机取点，保证离玩家至少 260 像素。
-    let min_dist_sq = 260.0 * 260.0
-    tries = 0
-    while tries < 80 && !placed {
-      let cx = self.rng.range(min_x, max_x)
-      let cy = self.rng.range(min_y, max_y)
-      let dx = cx - self.player.x
-      let dy = cy - self.player.y
-      if dx * dx + dy * dy >= min_dist_sq {
-        x = cx
-        y = cy
-        placed = true
+    // 最终兜底：在四个外侧角落中选择离玩家最远的位置
+    let xs : Array[Double] = [-pad, field_w + pad, -pad, field_w + pad]
+    let ys : Array[Double] = [-pad, -pad, field_h + pad, field_h + pad]
+    let mut best_sq = -1.0
+    for i = 0; i < 4; i = i + 1 {
+      let dx = xs[i] - self.player.x
+      let dy = ys[i] - self.player.y
+      let sq = dx * dx + dy * dy
+      if sq > best_sq {
+        best_sq = sq
+        x = xs[i]
+        y = ys[i]
       }
-      tries = tries + 1
     }
-  }
-  if !placed {
-    // 最终兜底：选离玩家更远的对角安全位置
-    x = if self.player.x < field_w / 2.0 { max_x } else { min_x }
-    y = if self.player.y < field_h / 2.0 { max_y } else { min_y }
   }
   match kind {
     Slime => self.enemies.push(Enemy::new(x, y, hp, slime_speed))
     BigSlime => self.enemies.push(Enemy::new_big(x, y, hp))
     GreenSlime => self.enemies.push(Enemy::new_green_slime(x, y, hp))
     BlueSlime => self.enemies.push(Enemy::new_blue_slime(x, y, hp))
-    GoldenSlime => self.enemies.push(Enemy::new_golden(x, y, hp))
+    GoldenSlime => {
+      let e = Enemy::new_golden(x, y, hp)
+      e.entering_map = true
+      self.enemies.push(e)
+    }
     SilverSlime => self.enemies.push(Enemy::new_silver(x, y, hp))
   }
 }
@@ -253,39 +270,59 @@ fn Game::update_enemies(self : Game, dt : Double) -> Unit {
         }
       }
     } else if e.kind is GoldenSlime {
-      // 金色史莱姆不追玩家，只在地图内随机乱串并撞墙反弹。
-      e.wander_timer = e.wander_timer - dt
-      if e.wander_timer <= 0.0 {
-        e.wander_timer = self.rng.range(0.6, 1.8)
-        let angle = self.rng.range(0.0, 6.283185307)
-        e.wander_dx = @math.cos(angle)
-        e.wander_dy = @math.sin(angle)
+      if e.entering_map {
+        // 从地图外先走向地图中心，真正进入地图内部后再开始随机漫步
+        let cx = field_w / 2.0
+        let cy = field_h / 2.0
+        let dx = cx - e.x
+        let dy = cy - e.y
+        let len = (dx * dx + dy * dy).sqrt()
+        if len > 0.0001 {
+          e.x = e.x + dx / len * e.speed * dt
+          e.y = e.y + dy / len * e.speed * dt
+        }
+        if e.x >= e.radius &&
+          e.x <= field_w - e.radius &&
+          e.y >= e.radius &&
+          e.y <= field_h - e.radius {
+          e.entering_map = false
+          e.wander_timer = 0.0
+        }
+      } else {
+        // 金色史莱姆不追玩家，只在地图内随机乱串并撞墙反弹。
+        e.wander_timer = e.wander_timer - dt
+        if e.wander_timer <= 0.0 {
+          e.wander_timer = self.rng.range(0.6, 1.8)
+          let angle = self.rng.range(0.0, 6.283185307)
+          e.wander_dx = @math.cos(angle)
+          e.wander_dy = @math.sin(angle)
+        }
+        let margin = e.radius
+        let mut nx = e.x + e.wander_dx * e.speed * dt
+        let mut ny = e.y + e.wander_dy * e.speed * dt
+        if nx < margin || nx > field_w - margin {
+          e.wander_dx = -e.wander_dx
+          nx = e.x + e.wander_dx * e.speed * dt
+        }
+        if ny < margin || ny > field_h - margin {
+          e.wander_dy = -e.wander_dy
+          ny = e.y + e.wander_dy * e.speed * dt
+        }
+        if nx < margin {
+          nx = margin
+        }
+        if nx > field_w - margin {
+          nx = field_w - margin
+        }
+        if ny < margin {
+          ny = margin
+        }
+        if ny > field_h - margin {
+          ny = field_h - margin
+        }
+        e.x = nx
+        e.y = ny
       }
-      let margin = e.radius
-      let mut nx = e.x + e.wander_dx * e.speed * dt
-      let mut ny = e.y + e.wander_dy * e.speed * dt
-      if nx < margin || nx > field_w - margin {
-        e.wander_dx = -e.wander_dx
-        nx = e.x + e.wander_dx * e.speed * dt
-      }
-      if ny < margin || ny > field_h - margin {
-        e.wander_dy = -e.wander_dy
-        ny = e.y + e.wander_dy * e.speed * dt
-      }
-      if nx < margin {
-        nx = margin
-      }
-      if nx > field_w - margin {
-        nx = field_w - margin
-      }
-      if ny < margin {
-        ny = margin
-      }
-      if ny > field_h - margin {
-        ny = field_h - margin
-      }
-      e.x = nx
-      e.y = ny
     }
   }
 }

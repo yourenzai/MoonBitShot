@@ -54,7 +54,7 @@ test "spawn enemies covers all special kinds and stays inside bounds" {
   for k = 0; k < 6; k = k + 1 {
     assert_true(seen[k])
   }
-  // 玩家远在地图外时，所有种类仍应生成在地图边界内
+  // 玩家远在地图外时，所有种类仍应生成在地图外侧边缘
   g.reset(1)
   g.player.x = field_w + 1000.0
   g.player.y = field_h + 1000.0
@@ -72,8 +72,17 @@ test "spawn enemies covers all special kinds and stays inside bounds" {
   assert_eq(g.enemies.length(), 6)
   for i = 0; i < g.enemies.length(); i = i + 1 {
     let e = g.enemies[i]
-    assert_true(e.x >= e.radius && e.x <= field_w - e.radius)
-    assert_true(e.y >= e.radius && e.y <= field_h - e.radius)
+    let pad = e.radius + 20.0
+    let on_top = (e.y + pad).abs() < 0.000001 && e.x >= 0.0 && e.x <= field_w
+    let on_bottom = (e.y - (field_h + pad)).abs() < 0.000001 &&
+      e.x >= 0.0 &&
+      e.x <= field_w
+    let on_left = (e.x + pad).abs() < 0.000001 && e.y >= 0.0 && e.y <= field_h
+    let on_right = (e.x - (field_w + pad)).abs() < 0.000001 &&
+      e.y >= 0.0 &&
+      e.y <= field_h
+    assert_true(on_top || on_bottom || on_left || on_right)
+    assert_true(e.x < 0.0 || e.x > field_w || e.y < 0.0 || e.y > field_h)
   }
 }
 
