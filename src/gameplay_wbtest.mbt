@@ -636,6 +636,7 @@ test "mouse aim fires toward cursor and falls back to auto aim" {
   g2.update_weapon(0.0)
   assert_eq(g2.bullets.length(), 0)
 }
+
 ///|
 test "large exp orb queues multiple level ups sequentially" {
   let g = Game::new()
@@ -737,7 +738,9 @@ test "enemies spawn outside map and walk into map" {
   g.spawn_enemy_at_edge(GoldenSlime, 20.0)
   let golden = g.enemies[0]
   assert_true(golden.entering_map)
-  assert_true(golden.x < 0.0 || golden.x > field_w || golden.y < 0.0 || golden.y > field_h)
+  assert_true(
+    golden.x < 0.0 || golden.x > field_w || golden.y < 0.0 || golden.y > field_h,
+  )
   for i = 0; i < 400; i = i + 1 {
     g.update_enemies(0.05)
   }
@@ -755,6 +758,7 @@ test "game step pauses while reward overlay is pending" {
   assert_eq(g.elapsed, 0.0)
   assert_eq(g.player.x, field_w / 2.0)
 }
+
 ///|
 test "golden reward can be accepted or rejected" {
   let g = Game::new()
@@ -784,6 +788,7 @@ test "golden reward can be accepted or rejected" {
   assert_eq(g.player.damage, before + 5.0)
   assert_eq(g.player.attack_level, 1)
 }
+
 ///|
 test "enemy bullets only disappear after leaving the map" {
   let b = EnemyBullet::new(field_w / 2.0, field_h / 2.0, 0.0, 0.0, 1.0)
@@ -793,11 +798,18 @@ test "enemy bullets only disappear after leaving the map" {
   assert_true(right_out.is_dead())
   let top_out = EnemyBullet::new(field_w / 2.0, -40.0, 0.0, 0.0, 1.0)
   assert_true(top_out.is_dead())
-  let inside_edge = EnemyBullet::new(field_w - 2.0, field_h - 2.0, 0.0, 0.0, 1.0)
+  let inside_edge = EnemyBullet::new(
+    field_w - 2.0,
+    field_h - 2.0,
+    0.0,
+    0.0,
+    1.0,
+  )
   assert_false(inside_edge.is_dead())
   let near_edge_outside = EnemyBullet::new(-10.0, field_h / 2.0, 0.0, 0.0, 1.0)
   assert_false(near_edge_outside.is_dead())
 }
+
 ///|
 test "blue slime only shoots after entering the map" {
   let g = Game::new()
@@ -813,6 +825,7 @@ test "blue slime only shoots after entering the map" {
   g.update_enemies(0.0)
   assert_eq(g.enemy_bullets.length(), 1)
 }
+
 ///|
 test "player attacks cannot hit enemies outside the map" {
   let g = Game::new()
@@ -850,13 +863,11 @@ test "player attacks cannot hit enemies outside the map" {
   b.update(2.0)
   assert_true(b.is_dead())
 }
+
 ///|
 test "full heal restores max hp and does not prevent death" {
   let p = Player::new(0.0, 0.0)
-  assert_eq(
-    Upgrade::from_int(8).name(p),
-    "满血复活：立即回满血量",
-  )
+  assert_eq(Upgrade::from_int(8).name(p), "满血复活：立即回满血量")
   p.max_hp = 8.0
   p.hp = 2.0
   Upgrade::Revive.apply(p)

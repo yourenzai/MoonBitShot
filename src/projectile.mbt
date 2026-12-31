@@ -69,7 +69,7 @@ fn EnemyBullet::new(
   vy : Double,
   damage : Double,
 ) -> EnemyBullet {
-  { x, y, vx, vy, damage, radius: 5.0 }
+  { x, y, vx, vy, damage, radius: 5.0, }
 }
 
 ///|
