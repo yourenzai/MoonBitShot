@@ -1,0 +1,11 @@
+# 开发协作说明：不随 MoonBit 包发布
+AGENTS.md
+
+# 网页演示和图片素材：不参与 MoonBit 库构建
+web/
+
+# 测试文件：按最小发布包排除；如希望包内保留测试，可删除以下四行
+src/api_test.mbt
+src/coverage_wbtest.mbt
+src/gameplay_wbtest.mbt
+src/upgrade_wbtest.mbt
