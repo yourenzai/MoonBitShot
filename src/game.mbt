@@ -6,6 +6,12 @@ let field_w : Double = 960.0
 let field_h : Double = 540.0
 
 ///|
+/// 坐标是否位于地图范围内（用于判定地图外敌人不可被选中/命中）。
+fn in_map(x : Double, y : Double) -> Bool {
+  x >= 0.0 && x <= field_w && y >= 0.0 && y <= field_h
+}
+
+///|
 /// 整个游戏状态都装在这一个 struct 里。
 priv struct Game {
   mut player : Player
@@ -149,11 +155,12 @@ fn Game::spawn_enemies(self : Game, dt : Double) -> Unit {
   if self.rng.below(5) == 0 {
     self.spawn_enemy_at_edge(BlueSlime, hp)
   }
-  // 每次刷怪有 5% 概率生成奖励怪（金色/银色二选一）；场上已有奖励怪时不刷新。
-  if !self.has_reward_enemy() && self.rng.below(100) < 5 {
-    if self.rng.below(2) == 0 {
+  // 场上无奖励怪时：每次刷怪 2% 概率出金色史莱姆、5% 概率出银色史莱姆（互斥，只出一只）。
+  if !self.has_reward_enemy() {
+    let reward_roll = self.rng.below(100)
+    if reward_roll < 2 {
       self.spawn_enemy_at_edge(GoldenSlime, hp)
-    } else {
+    } else if reward_roll < 7 {
       self.spawn_enemy_at_edge(SilverSlime, hp)
     }
   }
@@ -252,7 +259,11 @@ fn Game::update_enemies(self : Game, dt : Double) -> Unit {
     e.update(dt, p)
     if e.kind is BlueSlime {
       e.shoot_cooldown = e.shoot_cooldown - dt
-      if e.shoot_cooldown <= 0.0 {
+      let inside_map = e.x >= 0.0 &&
+        e.x <= field_w &&
+        e.y >= 0.0 &&
+        e.y <= field_h
+      if inside_map && e.shoot_cooldown <= 0.0 {
         e.shoot_cooldown = blue_fire_interval
         let dx = p.x - e.x
         let dy = p.y - e.y
@@ -338,7 +349,7 @@ fn Game::update_bullets(self : Game, dt : Double) -> Unit {
     let mut j = self.enemies.length() - 1
     while j >= 0 && !remove_bullet {
       let e = self.enemies[j]
-      if hits(b.x, b.y, b.radius, e.x, e.y, e.radius) {
+      if in_map(e.x, e.y) && hits(b.x, b.y, b.radius, e.x, e.y, e.radius) {
         remove_bullet = true
         if e.take_damage(b.damage) {
           self.kill_enemy(j)
@@ -372,6 +383,10 @@ fn Game::update_orbs(self : Game, dt : Double) -> Unit {
     }
     if hits(o.x, o.y, 10.0, p.x, p.y, p.radius) {
       ignore(self.orbs.remove(i))
+      if o.golden {
+        self.grant_reward()
+        return
+      }
       let gained = p.gain_exp(o.value)
       if gained > 0 {
         self.pending_level_ups = self.pending_level_ups + gained
@@ -415,6 +430,10 @@ fn Game::roll_choices(self : Game) -> Unit {
   }
   if !self.player.scatter_shot && self.rng.below(100) < 35 {
     specials.push(Upgrade::ScatterShot)
+  }
+  // 满血复活：2% 概率进入本轮候选的特殊技能
+  if self.rng.below(100) < 2 {
+    specials.push(Upgrade::Revive)
   }
   self.choices.clear()
   for i = 0; i < specials.length(); i = i + 1 {
@@ -476,11 +495,15 @@ fn Game::kill_enemy(self : Game, index : Int32) -> Unit {
   let e = self.enemies[index]
   ignore(self.enemies.remove(index))
   self.kills = self.kills + 1
-  if e.exp_value > 0 {
-    self.orbs.push(Orb::new(e.x, e.y, e.exp_value))
-  }
   if e.kind is GoldenSlime {
-    self.grant_reward()
+    self.orbs.push(Orb::new_golden(e.x, e.y))
+  } else if e.exp_value > 0 {
+    let orb = if e.kind is SilverSlime {
+      Orb::new_silver(e.x, e.y, e.exp_value)
+    } else {
+      Orb::new(e.x, e.y, e.exp_value)
+    }
+    self.orbs.push(orb)
   }
   if self.player.heal_on_kill && self.rng.below(100) < 2 {
     self.player.heal(1.0)
@@ -522,6 +545,9 @@ fn Game::grant_reward(self : Game) -> Unit {
   }
   if p.max_hp_level < 5 {
     pool.push(Upgrade::MaxHpUp)
+  }
+  if p.hp < p.max_hp {
+    pool.push(Upgrade::Revive)
   }
   if !p.triple_shot {
     pool.push(Upgrade::TripleShot)

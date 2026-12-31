@@ -29,13 +29,9 @@ fn Projectile::update(self : Projectile, dt : Double) -> Unit {
 }
 
 ///|
-/// 出界或者寿命用完就该删掉。
+/// 玩家子弹只按寿命移除，不会因离开地图边界消失，因此可以命中外面的敌人。
 fn Projectile::is_dead(self : Projectile) -> Bool {
-  self.life <= 0.0 ||
-  self.x < -20.0 ||
-  self.y < -20.0 ||
-  self.x > field_w + 20.0 ||
-  self.y > field_h + 20.0
+  self.life <= 0.0
 }
 
 ///|
@@ -62,7 +58,6 @@ priv struct EnemyBullet {
   vx : Double
   vy : Double
   damage : Double
-  mut life : Double
   radius : Double
 }
 
@@ -74,19 +69,18 @@ fn EnemyBullet::new(
   vy : Double,
   damage : Double,
 ) -> EnemyBullet {
-  { x, y, vx, vy, damage, life: 4.0, radius: 5.0, }
+  { x, y, vx, vy, damage, radius: 5.0 }
 }
 
 ///|
 fn EnemyBullet::update(self : EnemyBullet, dt : Double) -> Unit {
   self.x = self.x + self.vx * dt
   self.y = self.y + self.vy * dt
-  self.life = self.life - dt
 }
 
 ///|
+/// 只有飞出地图边界后才移除，不在地图内按时间消失。
 fn EnemyBullet::is_dead(self : EnemyBullet) -> Bool {
-  self.life <= 0.0 ||
   self.x < -30.0 ||
   self.y < -30.0 ||
   self.x > field_w + 30.0 ||

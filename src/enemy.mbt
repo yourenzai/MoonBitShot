@@ -151,7 +151,7 @@ fn Enemy::new_blue_slime(x : Double, y : Double, hp : Double) -> Enemy {
 }
 
 ///|
-/// 金色史莱姆：奖励怪，血量为大史莱姆的 3 倍（普通史莱姆的 6 倍），击杀后随机获得技能。
+/// 金色史莱姆：奖励怪，血量为大史莱姆的 3 倍（普通史莱姆的 6 倍），击杀后掉落金色小球，拾取后随机获得技能。
 fn Enemy::new_golden(x : Double, y : Double, hp : Double) -> Enemy {
   {
     x,

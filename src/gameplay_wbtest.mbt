@@ -559,10 +559,17 @@ test "golden slime stats, field guard and kill reward" {
   g.bullets.push(Projectile::new(g.player.x, g.player.y, 0.0, 0.0, 999.0))
   g.update_bullets(0.0)
   assert_eq(g.kills, 1)
+  // 击杀金色史莱姆只掉落金色小球，拾取前不会弹出奖励
+  assert_false(g.has_reward)
+  assert_eq(g.orbs.length(), 1)
+  assert_true(g.orbs[0].golden)
+  assert_false(g.orbs[0].silver)
+  assert_false(g.has_reward_enemy())
+  // 玩家吸到金色小球后才获得随机技能奖励
+  g.update_orbs(0.0)
+  assert_eq(g.orbs.length(), 0)
   assert_true(g.has_reward)
   assert_true(g.reward_text.length() > 0)
-  assert_eq(g.orbs.length(), 0)
-  assert_false(g.has_reward_enemy())
 }
 
 ///|
@@ -605,6 +612,7 @@ test "silver slime stats, contact damage and large exp reward" {
   assert_eq(g.kills, 1)
   assert_eq(g.orbs.length(), 1)
   assert_eq(g.orbs[0].value, 50)
+  assert_true(g.orbs[0].silver)
   assert_false(g.has_reward)
 }
 
@@ -775,4 +783,110 @@ test "golden reward can be accepted or rejected" {
   assert_false(g.has_reward)
   assert_eq(g.player.damage, before + 5.0)
   assert_eq(g.player.attack_level, 1)
+}
+///|
+test "enemy bullets only disappear after leaving the map" {
+  let b = EnemyBullet::new(field_w / 2.0, field_h / 2.0, 0.0, 0.0, 1.0)
+  b.update(10.0)
+  assert_false(b.is_dead())
+  let right_out = EnemyBullet::new(field_w + 40.0, field_h / 2.0, 0.0, 0.0, 1.0)
+  assert_true(right_out.is_dead())
+  let top_out = EnemyBullet::new(field_w / 2.0, -40.0, 0.0, 0.0, 1.0)
+  assert_true(top_out.is_dead())
+  let inside_edge = EnemyBullet::new(field_w - 2.0, field_h - 2.0, 0.0, 0.0, 1.0)
+  assert_false(inside_edge.is_dead())
+  let near_edge_outside = EnemyBullet::new(-10.0, field_h / 2.0, 0.0, 0.0, 1.0)
+  assert_false(near_edge_outside.is_dead())
+}
+///|
+test "blue slime only shoots after entering the map" {
+  let g = Game::new()
+  g.spawn_timer = 999.0
+  g.player.x = field_w / 2.0
+  g.player.y = field_h / 2.0
+  g.enemies.push(Enemy::new_blue_slime(-10.0, g.player.y, 20.0))
+  g.enemies[0].shoot_cooldown = 0.0
+  g.update_enemies(0.0)
+  assert_eq(g.enemy_bullets.length(), 0)
+  g.enemies[0].x = 10.0
+  g.enemies[0].shoot_cooldown = 0.0
+  g.update_enemies(0.0)
+  assert_eq(g.enemy_bullets.length(), 1)
+}
+///|
+test "player attacks cannot hit enemies outside the map" {
+  let g = Game::new()
+  g.spawn_timer = 999.0
+  g.player.x = 18.0
+  g.player.y = 270.0
+  // 一只还在地图左侧外面的史莱姆
+  g.enemies.push(Enemy::new(-35.0, 270.0, 20.0, 0.0))
+  g.bullets.push(Projectile::new(18.0, 270.0, -300.0, 0.0, 20.0))
+  for i = 0; i < 10; i = i + 1 {
+    g.update_bullets(0.05)
+  }
+  assert_eq(g.enemies.length(), 1)
+  assert_eq(g.kills, 0)
+  // 自动瞄准也不会锁定地图外的敌人
+  let g2 = Game::new()
+  g2.spawn_timer = 999.0
+  g2.player.x = 18.0
+  g2.player.y = 270.0
+  g2.player.cooldown = 0.0
+  g2.enemies.push(Enemy::new(-10.0, 270.0, 20.0, 0.0))
+  g2.update_weapon(0.0)
+  assert_eq(g2.bullets.length(), 0)
+  // 敌人走进地图后可以被正常命中
+  g.enemies[0].x = 10.0
+  g.bullets.clear()
+  g.bullets.push(Projectile::new(18.0, 270.0, -300.0, 0.0, 20.0))
+  g.update_bullets(0.05)
+  assert_eq(g.enemies.length(), 0)
+  assert_eq(g.kills, 1)
+  // 子弹离开地图后仍存留，直到寿命耗尽
+  let b = Projectile::new(-100.0, -100.0, 0.0, 0.0, 10.0)
+  b.update(0.5)
+  assert_false(b.is_dead())
+  b.update(2.0)
+  assert_true(b.is_dead())
+}
+///|
+test "full heal restores max hp and does not prevent death" {
+  let p = Player::new(0.0, 0.0)
+  assert_eq(
+    Upgrade::from_int(8).name(p),
+    "满血复活：立即回满血量",
+  )
+  p.max_hp = 8.0
+  p.hp = 2.0
+  Upgrade::Revive.apply(p)
+  assert_eq(p.hp, 8.0)
+  // 满血复活只是回血，受到致命伤害仍会死亡
+  p.invuln = 0.0
+  p.take_damage(99.0)
+  assert_eq(p.hp, 0.0)
+}
+
+///|
+test "full heal skill enters upgrade choices at about 2 percent" {
+  let g = Game::new()
+  g.player.attack_level = 3
+  g.player.heal_on_kill = true
+  g.player.haste_level = 3
+  g.player.spin_level = 3
+  g.player.damage_protection = true
+  g.player.max_hp_level = 5
+  g.player.triple_shot = true
+  g.player.scatter_shot = true
+  let mut seen = 0
+  for seed = 1; seed <= 1000; seed = seed + 1 {
+    g.rng = Rng::new(seed)
+    g.choices.clear()
+    g.is_level_up = false
+    g.roll_choices()
+    if g.choices.length() == 1 && g.choices[0] is Revive {
+      seen = seen + 1
+    }
+  }
+  assert_true(seen > 5 && seen < 45)
 }

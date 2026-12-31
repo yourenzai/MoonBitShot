@@ -10,6 +10,7 @@ priv enum Upgrade {
   SpinShot
   DamageProtection
   MaxHpUp
+  Revive
 }
 
 ///|
@@ -22,6 +23,7 @@ fn Upgrade::from_int(id : Int32) -> Upgrade {
     5 => SpinShot
     6 => DamageProtection
     7 => MaxHpUp
+    8 => Revive
     _ => AttackUp
   }
 }
@@ -60,6 +62,7 @@ fn Upgrade::apply(self : Upgrade, player : Player) -> Unit {
         player.heal(1.0)
         player.max_hp_level = player.max_hp_level + 1
       }
+    Revive => player.hp = player.max_hp
   }
 }
 
@@ -79,5 +82,6 @@ fn Upgrade::name(self : Upgrade, player : Player) -> String {
     DamageProtection => "伤害保护：每 30 秒获得 2 秒无敌"
     MaxHpUp =>
       "提高生命上限：最大生命 +1（Lv.\{player.max_hp_level}/5）"
+    Revive => "满血复活：立即回满血量"
   }
 }

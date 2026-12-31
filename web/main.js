@@ -570,16 +570,45 @@ function drawEnemyBullets(data) {
   }
 }
 
-function drawOrbs(data) {
-  for (let i = 0; i < data.length; i += 2) {
+function drawOrbs(data, now) {
+  for (let i = 0; i < data.length; i += 3) {
     const x = data[i];
     const y = data[i + 1];
-    ctx.save();
-    ctx.shadowColor = "#4aa3ff";
-    ctx.shadowBlur = 14;
-    circle(x, y, 4, "#4aa3ff");
-    ctx.restore();
-    circle(x, y, 2, "#d6f0ff");
+    const kind = data[i + 2];
+    if (kind === 2) {
+      // 金色经验球：闪烁金色小球，拾取后才获得奖励
+      const pulse = 0.5 + 0.5 * Math.sin(now / 90);
+      ctx.save();
+      ctx.globalAlpha = 0.3 + 0.7 * pulse;
+      ctx.shadowColor = "#ffd24a";
+      ctx.shadowBlur = 18;
+      circle(x, y, 5, "#f5b81f");
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.4 + 0.6 * pulse;
+      circle(x, y, 2.5, "#fff6c8");
+      ctx.restore();
+    } else if (kind === 1) {
+      // 银色经验球：银白色光芒随时间闪烁
+      const pulse = 0.5 + 0.5 * Math.sin(now / 90);
+      ctx.save();
+      ctx.globalAlpha = 0.3 + 0.7 * pulse;
+      ctx.shadowColor = "#e8f1ff";
+      ctx.shadowBlur = 18;
+      circle(x, y, 5, "#c7d4e4");
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = 0.4 + 0.6 * pulse;
+      circle(x, y, 2.5, "#ffffff");
+      ctx.restore();
+    } else {
+      ctx.save();
+      ctx.shadowColor = "#4aa3ff";
+      ctx.shadowBlur = 14;
+      circle(x, y, 4, "#4aa3ff");
+      ctx.restore();
+      circle(x, y, 2, "#d6f0ff");
+    }
   }
 }
 
@@ -665,7 +694,7 @@ function frame(now) {
   const playerState = toArr(mb.player_state());
   const protectedNow = mb.is_protected();
   drawField();
-  drawOrbs(toArr(mb.orb_data()));
+  drawOrbs(toArr(mb.orb_data()), now);
   drawEnemies(toArr(mb.enemy_data()), toArr(mb.enemy_flash_data()), playerState[7], playerState[0]);
   drawEnemyBullets(toArr(mb.enemy_bullet_data()));
   drawBullets(toArr(mb.bullet_data()));

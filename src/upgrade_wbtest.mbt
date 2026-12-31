@@ -19,9 +19,19 @@ test "upgrade card caps and exclusions" {
   g2.player.spin_level = 3
   g2.player.damage_protection = true
   g2.player.max_hp_level = 5
+  g2.player.triple_shot = true
+  g2.player.scatter_shot = true
   g2.roll_choices()
-  assert_eq(g2.choices.length(), 1)
-  assert_true(g2.choices[0] is HpUp)
+  assert_true(g2.choices.length() >= 1 && g2.choices.length() <= 2)
+  let mut has_hp = false
+  for i = 0; i < g2.choices.length(); i = i + 1 {
+    if g2.choices[i] is HpUp {
+      has_hp = true
+    } else {
+      assert_true(g2.choices[i] is Revive)
+    }
+  }
+  assert_true(has_hp)
   // owned heal-on-kill card must not appear again
   let g3 = Game::new()
   g3.player.heal_on_kill = true

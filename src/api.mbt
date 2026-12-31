@@ -102,6 +102,14 @@ pub fn orb_data() -> Array[Double] {
   for i = 0; i < game.orbs.length(); i = i + 1 {
     out.push(game.orbs[i].x)
     out.push(game.orbs[i].y)
+    let kind = if game.orbs[i].golden {
+      2.0
+    } else if game.orbs[i].silver {
+      1.0
+    } else {
+      0.0
+    }
+    out.push(kind)
   }
   out
 }
@@ -128,6 +136,7 @@ pub fn upgrade_choices() -> Array[Int32] {
         SpinShot => 5
         DamageProtection => 6
         MaxHpUp => 7
+        Revive => 8
       },
     )
   }

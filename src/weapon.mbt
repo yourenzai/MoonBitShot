@@ -34,12 +34,14 @@ fn Game::update_weapon(self : Game, dt : Double) -> Unit {
     let mut best_sq = p.range * p.range
     for i = 0; i < self.enemies.length(); i = i + 1 {
       let e = self.enemies[i]
-      let ex = e.x - p.x
-      let ey = e.y - p.y
-      let sq = ex * ex + ey * ey
-      if sq < best_sq {
-        best_sq = sq
-        best = i
+      if in_map(e.x, e.y) {
+        let ex = e.x - p.x
+        let ey = e.y - p.y
+        let sq = ex * ex + ey * ey
+        if sq < best_sq {
+          best_sq = sq
+          best = i
+        }
       }
     }
     if best < 0 {
@@ -127,7 +129,7 @@ fn Game::update_spin(self : Game, dt : Double) -> Unit {
   let mut i = self.enemies.length() - 1
   while i >= 0 {
     let e = self.enemies[i]
-    if e.spin_cooldown <= 0.0 {
+    if e.spin_cooldown <= 0.0 && in_map(e.x, e.y) {
       let mut hit = false
       for k = 0; k < count; k = k + 1 {
         let angle = p.spin_angle + step_angle * k.to_double()

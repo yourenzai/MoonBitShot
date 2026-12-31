@@ -208,7 +208,7 @@ test "api level up choices choose upgrade and orb and flash data" {
       assert_eq(choices.length(), 3)
       for i = 0; i < choices.length(); i = i + 1 {
         let id = choices[i]
-        assert_true(id >= 0 && id <= 7)
+        assert_true(id >= 0 && id <= 8)
         assert_true(@src.upgrade_text(id).length() > 0)
       }
       // 越界索引与未升级状态保护
