@@ -12,4 +12,4 @@ repository = "https://github.com/yourenzai/MoonBitShot"
 
 description = "2D top-down survival roguelite game with MoonBit game logic and Canvas rendering"
 
-keywords = ["moonbit", "game", "canvas", "web", "roguelite"]
+keywords = [ "moonbit", "game", "canvas", "web", "roguelite" ]
